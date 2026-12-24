@@ -1,0 +1,25 @@
+#include "Release.h"
+1 ICON "WSHelper.ico"
+101 RCDATA "WSHelper.Managed.exe"
+1 VERSIONINFO
+ FILEVERSION VERSION_PARTS
+ PRODUCTVERSION VERSION_PARTS
+ FILEOS 0x40004
+ FILETYPE 1
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "080404b0"
+  BEGIN
+   VALUE "FileDescription", "WSHelper"
+   VALUE "FileVersion", FILE_VERSION
+   VALUE "ProductName", "WSHelper"
+   VALUE "ProductVersion", PRODUCT_VERSION
+   VALUE "OriginalFilename", RELEASE_NAME
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x0804, 1200
+ END
+END

@@ -1,0 +1,124 @@
+id	name	source	resource
+0001001	团队治疗	BeiDou V16	Data/Skill/000.img/skill/0001001/icon
+0001002	疾风步	BeiDou V16	Data/Skill/000.img/skill/0001002/icon
+0001004	骑兽技能	BeiDou V16	Data/Skill/000.img/skill/0001004/icon
+0001005	英雄的回声	BeiDou V16	Data/Skill/000.img/skill/0001005/icon
+0001010	金刚霸体	BeiDou V16	Data/Skill/000.img/skill/0001010/icon
+0001011	同袍之誓	BeiDou V16	Data/Skill/000.img/skill/0001011/icon
+1001003	圣甲术	BeiDou V16	Data/Skill/100.img/skill/1001003/icon
+1121002	稳如泰山	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/112/skillbook
+1101004	快速剑	BeiDou V16	Data/Skill/110.img/skill/1101004/icon
+1101007	伤害反击	BeiDou V16	Data/Skill/110.img/skill/1101007/icon
+1101005	快速斧	BeiDou V16	Data/Skill/110.img/skill/1101005/icon
+1101006	愤怒之火	BeiDou V16	Data/Skill/110.img/skill/1101006/icon
+1111002	斗气集中	BeiDou V16	Data/Skill/111.img/skill/1111002/icon
+1121010	葵花宝典	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/112/skillbook
+1201005	快速钝器	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/120/skillbook
+1211003	烈焰之剑	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/121/skillbook
+1211004	烈焰钝器	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/121/skillbook
+1211005	寒冰之剑	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/121/skillbook
+1211006	寒冰钝器	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/121/skillbook
+1211007	雷电之击：剑	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/121/skillbook
+1211008	雷电之击：钝器	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/121/skillbook
+1221003	圣灵之剑	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/122/skillbook
+1221004	圣灵之锤	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/122/skillbook
+1301004	快速枪	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/130/skillbook
+1301005	快速矛	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/130/skillbook
+1301006	极限防御	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/130/skillbook
+1301007	神圣之火	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/130/skillbook
+1311008	龙之魂	BeiDou V16	Data/Skill/131.img/skill/1311008/icon
+1321007	灵魂助力	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/132/skillbook
+2001002	魔法盾	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/200/skillbook
+2001003	魔法铠甲	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/200/skillbook
+2121002	魔法反击	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/212/skillbook
+2121004	终极无限	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/212/skillbook
+2101001	精神强化	BeiDou V16	Data/Skill/210.img/skill/2101001/icon
+2111005	魔法狂暴	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/211/skillbook
+2121005	冰破魔兽	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/212/skillbook
+2221005	火魔兽	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/222/skillbook
+2301003	神之保护	BeiDou V16	Data/Skill/230.img/skill/2301003/icon
+2301004	祝福	BeiDou V16	Data/Skill/230.img/skill/2301004/icon
+2311002	时空门	BeiDou V16	Data/Skill/231.img/skill/2311002/icon
+2311003	神圣祈祷	BeiDou V16	Data/Skill/231.img/skill/2311003/icon
+2311006	圣龙召唤	BeiDou V16	Data/Skill/231.img/skill/2311006/icon
+2321003	强化圣龙	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/232/skillbook
+2321005	圣灵之盾	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/232/skillbook
+2321006	复活术	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/232/skillbook
+2321009	勇士的意志	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/232/skillbook
+3001003	集中术	BeiDou V16	Data/Skill/300.img/skill/3001003/icon
+3111002	替身术	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/311/skillbook
+3121002	火眼晶晶	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/312/skillbook
+3101002	快速箭	BeiDou V16	Data/Skill/310.img/skill/3101002/icon
+3101004	无形箭	BeiDou V16	Data/Skill/310.img/skill/3101004/icon
+3111005	银鹰召唤	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/311/skillbook
+3121006	火凤凰	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/312/skillbook
+3121007	击退箭	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/312/skillbook
+3121008	集中精力	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/312/skillbook
+3201002	快速弩	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/320/skillbook
+3211005	金鹰召唤	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/321/skillbook
+3221005	冰凤凰	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/322/skillbook
+3221006	刺眼箭	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/322/skillbook
+4001003	隐身术	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/400/skillbook
+4101004	轻功	BeiDou V16	Data/Skill/410.img/skill/4101004/icon
+4101003	快速暗器	BeiDou V16	Data/Skill/410.img/skill/4101003/icon
+4111001	聚财术	BeiDou V16	Data/Skill/411.img/skill/4111001/icon
+4111002	影分身	BeiDou V16	Data/Skill/411.img/skill/4111002/icon
+4121006	暗器伤人	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/412/skillbook
+4201002	快速短刀	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/420/skillbook
+4211003	敛财术	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/421/skillbook
+4211005	金钱护盾	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/421/skillbook
+4221006	烟雾弹	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/422/skillbook
+4301002	快速双刀	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/430/skillbook
+4311001	暗影轻功	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/431/skillbook
+4331002	镜像分身	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/433/skillbook
+4331003	死亡猫头鹰	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/433/skillbook
+4341002	终极斩	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/434/skillbook
+4341006	傀儡召唤	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/434/skillbook
+4341007	荆棘	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/434/skillbook
+5001005	疾驰	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/500/skillbook
+5101006	急速拳	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/510/skillbook
+5101007	橡木伪装	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/510/skillbook
+5111005	超人变形	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/511/skillbook
+5121003	超级变身	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/512/skillbook
+5121009	极速领域	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/512/skillbook
+5201003	速射	BeiDou V16	Data/Skill/520.img/skill/5201003/icon
+5201005	轻羽鞋	BeiDou V16	Data/Skill/520.img/skill/5201005/icon
+5211001	章鱼炮台	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/521/skillbook
+5211002	海鸥空袭	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/521/skillbook
+5221006	武装	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/522/skillbook
+2321000	冒险岛勇士	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/232/skillbook
+21001003	快速矛	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/2100/skillbook
+21100005	连环吸血	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/2110/skillbook
+21101003	抗压	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/2110/skillbook
+21111001	灵巧击退	BeiDou V16	Data/Skill/2111.img/skill/21111001/icon
+21111005	冰雪矛	BeiDou V16	Data/Skill/2111.img/skill/21111005/icon
+21120007	战神之盾	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/2112/skillbook
+21121003	战神的意志	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/2112/skillbook
+22121001	自然力重置	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/2212/skillbook
+22131001	魔法屏障	CMS CV003	https://mxdzlk.com/skill/22131001/
+22141002	魔法狂暴	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/2214/skillbook
+22141003	缓速术	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/2214/skillbook
+22151003	抗魔领域	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/2215/skillbook
+22161003	极光恢复	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/2216/skillbook
+22181000	玛瑙的祝福	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/2218/skillbook
+22181003	灵魂之石	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/2218/skillbook
+11001004	魂精灵 / 战精灵	BeiDou V16	Data/Skill/1100.img/skill/11001004/icon
+11101002	终极剑	BeiDou V16	Data/Skill/1110.img/skill/11101002/icon
+11101003	愤怒之火	BeiDou V16	Data/Skill/1110.img/skill/11101003/icon
+11111007	灵魂属性	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/1111/skillbook
+12001004	炎精灵	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/1200/skillbook
+12101005	自然力重置	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/1210/skillbook
+13001004	风精灵	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/1300/skillbook
+13101002	终极弓	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/1310/skillbook
+13101003	无形箭	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/1310/skillbook
+13101006	风影漫步	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/1310/skillbook
+13111005	信天翁	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/1311/skillbook
+14001005	夜精灵	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/1400/skillbook
+14111000	影分身	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/1411/skillbook
+15001004	雷精灵	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/1500/skillbook
+15101006	雷鸣	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/1510/skillbook
+15111006	闪光击	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/1511/skillbook
+1320006	恶龙附体	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/132/skillbook
+1320009	灵魂祝福	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/132/skillbook
+5220002	超级章鱼炮台	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/522/skillbook
+5110001	能量获得	MapleStory.io GMS 92	https://maplestory.io/api/GMS/92/job/511/skillbook
