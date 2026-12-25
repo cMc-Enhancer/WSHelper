@@ -29,7 +29,7 @@ namespace WSHelper
 
         private void FitPage()
         {
-            int h = page == Page.Home ? TombTile.Bottom + 22 : page == Page.TimerOverlay ? 376 :
+            int h = page == Page.Home ? UpdateButton.Bottom + 20 : page == Page.TimerOverlay ? 376 :
                 page == Page.Network ? NetworkHeight : OptionsY+PageControls;
             if (WindowState == FormWindowState.Minimized || ClientSize == new Size(428,h)) return;
             ClientSize = new Size(428,h);
@@ -149,6 +149,7 @@ namespace WSHelper
             Tile(g,CooldownTile,40,"冷却提示",cooling==0?"复活术、勇士的意志、圣灵之盾":cooling+" 个窗口正在监测",Color.FromArgb(191,164,255));
             Tile(g,TombTile,42,"墓碑自动下线",TombCaption,Theme.Amber);
             Tile(g,NetworkTile,41,"进程断网",NetworkCaption,Color.FromArgb(111,211,218));
+            DrawUpdateButton(g);
         }
 
         private void Tile(Graphics g, Rectangle r, int id, string title, string caption, Color tint)

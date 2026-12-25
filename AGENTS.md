@@ -9,6 +9,7 @@
 
 ## 发布步骤
 
-1. 在 `src/Version.cs` 更新 `Release.Number`，同步 README 中的版本和示例。运行 `.\build.ps1`，正式版文件名自动生成为 `WSHelper-v主版本.次版本.修订号.exe`，例如 `WSHelper-v1.0.1.exe`。
+1. 在 `src/Version.cs` 更新 `Release.Number`，同步 README 中的版本和示例。运行 `.\build.ps1`（可加 `-Notes "更新说明"`），正式版文件名自动生成为 `WSHelper-v主版本.次版本.修订号.exe`，例如 `WSHelper-v1.0.1.exe`，同目录同时生成 `update.json`。
 2. 核对文件名、产品版本、窗口标题和 README 一致。Windows 数字文件版本末尾补零，例如 `1.0.1.0`。临时测试版本放在独立测试目录。
 3. 根目录只放当前正式版。旧版先备份到 `.replay`，保留同级的 `Config` 目录及现有配置。内部运行缓存沿用 `WSHelper.exe`。
+4. 发布到 GitHub Releases 时 tag 使用 `v主版本.次版本.修订号`，同时上传正式版 exe 和根目录生成的 `update.json`；应用通过最新 Release 的 `update.json` 检查更新。

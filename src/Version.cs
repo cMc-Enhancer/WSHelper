@@ -6,6 +6,6 @@ namespace WSHelper
 {
     internal static class Release
     {
-        internal const string Number = "1.1.1";
+        internal const string Number = "1.2.0";
     }
 }

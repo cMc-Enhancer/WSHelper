@@ -71,11 +71,17 @@ internal sealed partial class Dashboard {
         using(var d=new Dashboard(0))
         {
             Check(d.page==Page.Home && !d.Monitoring && d.hud.Percent==100, "home and 4 line legacy preferences");
-            Check(d.ClientSize.Height==TombTile.Bottom+22 && TombTile.Top-NetworkTile.Bottom==10 && ChatTile.Top-TimerTile.Bottom==10 &&
+            Check(d.ClientSize.Height==UpdateButton.Bottom+20 && UpdateButton.Top-TombTile.Bottom==12 && TombTile.Top-NetworkTile.Bottom==10 && ChatTile.Top-TimerTile.Bottom==10 &&
                 BuffTile.Top-ChatTile.Bottom==10 && PlayerTile.Top-BuffTile.Bottom==10 &&
                 CooldownTile.Top-PlayerTile.Bottom==10 && NetworkTile.Top-CooldownTile.Bottom==10,
-                "home with seven features and no global settings");
+                "home with seven features and update button");
             Render(d,"home");
+            Check(d.HitTest(new Point(UpdateButton.X+UpdateButton.Width/2,UpdateButton.Y+UpdateButton.Height/2))==43,
+                "update button hit test");
+            d.Hit(UpdateButton);
+            Check(Program.LauncherPath==null && d.updateState==UpdateState.Failed && d.updateMessage!=null,
+                "update button requires release launcher");
+            d.updateState=UpdateState.Idle; d.updateMessage=null;
             var msg=new Message();
             foreach(var key in new[]{Keys.D1,Keys.NumPad1,Keys.D2,Keys.NumPad2,Keys.D3,Keys.NumPad3,Keys.D4,Keys.NumPad4,Keys.D5,Keys.NumPad5,Keys.D6,Keys.NumPad6,Keys.D7,Keys.NumPad7})
             {

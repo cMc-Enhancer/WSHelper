@@ -7,7 +7,7 @@ try {
                  '/r:System.Drawing.dll', '/r:System.Windows.Forms.dll', '/warnaserror+')
     . .\dependencies.ps1
     $sources = (Get-ChildItem -LiteralPath '.\src' -Filter '*.cs').FullName
-    & $compiler @options /target:exe /main:Tests /out:tests\Tests.exe @sources tests\Tests.cs tests\NetworkTests.cs tests\PlayerTests.cs tests\SkillTests.cs tests\StatusSamples.cs
+    & $compiler @options /target:exe /main:Tests /out:tests\Tests.exe @sources tests\Tests.cs tests\NetworkTests.cs tests\PlayerTests.cs tests\SkillTests.cs tests\StatusSamples.cs tests\UpdateTests.cs
     if ($LASTEXITCODE) { throw 'Test build failed' }
     & .\tests\Tests.exe
     if ($LASTEXITCODE) { throw 'Test failed' }

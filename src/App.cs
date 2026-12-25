@@ -12,6 +12,7 @@ namespace WSHelper
     internal static class Program
     {
         internal static string ConfigDirectory = Application.StartupPath;
+        internal static string LauncherPath;
 #if TEST_NO_OCR || TEST_NO_CAPTURE
         private const string InstanceName=@"Local\WSHelper.StartupTest";
 #else
@@ -27,8 +28,19 @@ namespace WSHelper
             }
             if(args.Length>=2 && args[0]=="--launcher")
             {
+                LauncherPath=args[1];
                 ConfigDirectory=Path.GetDirectoryName(args[1]);
                 args=System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Skip(args,2));
+            }
+            int waitPid = 0;
+            if(args.Length==2 && args[0]=="--wait") int.TryParse(args[1], out waitPid);
+            if(waitPid>0)
+            {
+                try
+                {
+                    using(var previous=Process.GetProcessById(waitPid)) previous.WaitForExit(20000);
+                }
+                catch(ArgumentException) { }
             }
             Native.EnableDpi();
             Application.EnableVisualStyles();
@@ -231,6 +243,7 @@ namespace WSHelper
                 Activate();
             }
             long now = time.ElapsedMilliseconds;
+            UpdateTick(now);
             if (now >= refreshAt) LoadGames();
 #if !UI_TESTS && !TEST_NO_OCR && !TEST_NO_CAPTURE
             CheckCharacters(now);
@@ -273,6 +286,7 @@ namespace WSHelper
                 if (CooldownTile.Contains(p)) return 40;
                 if (TombTile.Contains(p)) return 42;
                 if (NetworkTile.Contains(p)) return 41;
+                if (UpdateButton.Contains(p)) return 43;
                 return -1;
             }
             if (Back.Contains(p)) return 32;
@@ -374,6 +388,7 @@ namespace WSHelper
             if (what == 31) { Navigate(Page.TimerOverlay); return; }
             if (what == 37) { Navigate(Page.Chat); return; }
             if (what == 38) { Navigate(Page.Buffs); return; }
+            if (what == 43) { ClickUpdate(); return; }
             if (page == Page.Home && what == 42) { Navigate(Page.Tomb); return; }
             if (page == Page.Home && what == 41) { Navigate(Page.Network); return; }
             if (page == Page.Home && what == 40) { Navigate(Page.Cooldowns); return; }
@@ -517,6 +532,8 @@ namespace WSHelper
 
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
+            closing = true;
+            updateRequest++;
             tick.Dispose();
             StopNetwork();
             StopTomb();

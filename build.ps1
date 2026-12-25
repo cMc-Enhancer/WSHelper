@@ -1,4 +1,4 @@
-param([string]$Output,[ValidateSet('Normal','NoFramework','NoOcr','NoCapture')][string]$Scenario='Normal')
+param([string]$Output,[ValidateSet('Normal','NoFramework','NoOcr','NoCapture')][string]$Scenario='Normal',[string]$Notes='')
 $ErrorActionPreference = 'Stop'
 $oldPath=$env:Path
 $oldLib=$env:LIB
@@ -41,6 +41,14 @@ try {
     $info=(Get-Item .\WSHelper.exe).VersionInfo
     if($info.ProductVersion -ne "v$release" -or $info.OriginalFilename -ne $filename -or $info.FileVersion -ne "$release.0"){throw 'Release metadata mismatch'}
     Copy-Item -LiteralPath .\WSHelper.exe -Destination $outputPath -Force
+    if($Scenario -eq 'Normal'){
+        $built=Get-Item -LiteralPath $outputPath
+        $hash=(Get-FileHash -Algorithm SHA256 -LiteralPath $outputPath).Hash.ToLowerInvariant()
+        $manifest=[ordered]@{version=$release;file=$built.Name;sha256=$hash;size=$built.Length;notes=$Notes}
+        $manifestPath=Join-Path $built.DirectoryName 'update.json'
+        [IO.File]::WriteAllText($manifestPath,($manifest | ConvertTo-Json),(New-Object Text.UTF8Encoding($false)))
+        Write-Host "Manifest $manifestPath"
+    }
     Write-Host "Built $outputPath"
 } finally {
     Pop-Location

@@ -596,6 +596,7 @@ internal static partial class Tests
         CatalogueAndCooldowns();
         PlayerTracking();
         NetworkChecks();
+        UpdateChecks();
         Console.WriteLine("{0} checks passed", count);
     }
 }
