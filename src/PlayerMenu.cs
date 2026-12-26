@@ -109,10 +109,9 @@ namespace WSHelper
 
         private void PaintPlayer(Graphics g)
         {
-            Theme.Text(g,"角色定位",68,13,194,35,22,Theme.Ink,true);
-            Theme.Text(g,"每个窗口可单独开启，红框不拦截鼠标",69,46,327,20,13,Theme.Muted);
+            Theme.Text(g,"角色定位",68,21,194,35,22,Theme.Ink,true);
             int active=PlayerCount;
-            Theme.Text(g,active+" 个已开启",296,17,110,30,13,active==0?Theme.Muted:Theme.Mint,true,true);
+            Theme.Text(g,active+" 个已开启",296,23,110,30,13,active==0?Theme.Muted:Theme.Mint,true,true);
             DrawGameList(g);
             if(player==null) return;
             int y=OptionsY;

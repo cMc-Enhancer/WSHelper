@@ -343,13 +343,13 @@ internal static partial class Tests
     static void Chat()
     {
         var catalog=ChatDebuff.Create();
-        var ids=new[]{120,121,122,123,124,125,126,128,132,133,134,135,136};
-        Check(catalog.Select(d=>d.Id).OrderBy(x=>x).SequenceEqual(ids),"all V16 monster status codes, no instant effects");
+        var ids=new[]{120,121,122,123,124,125,126,128,132,133,134,135};
+        Check(catalog.Select(d=>d.Id).OrderBy(x=>x).SequenceEqual(ids),"supported V16 monster status codes, no instant effects");
         var legacy=ChatDebuff.Create();
         ChatDebuff.Restore(legacy,new[]{"3\t归属将在30秒后失效","@debuff\t128\t1\t17",
-            "蓝色关键词","@debuff\t137\t1\t30","@debuff\t136\t0\t99","@debuff\t135\t0\t-1"});
+            "蓝色关键词","@debuff\t137\t1\t30","@debuff\t136\t1\t99","@debuff\t135\t0\t-1"});
         Check(legacy.Single(d=>d.Enabled).Id==128 && legacy.Single(d=>d.Enabled).Seconds==17 &&
-            legacy.Single(d=>d.Id==136).Seconds==99 && legacy.Single(d=>d.Id==135).Seconds==20,"migrate gray only, validate time");
+            !legacy.Any(d=>d.Id==136) && legacy.Single(d=>d.Id==135).Seconds==20,"ignore retired debuff and validate time");
         var detector=new DebuffReader();
         var flags=TextFormatFlags.NoPrefix|TextFormatFlags.NoPadding|TextFormatFlags.SingleLine;
         bool glyphOnly=true;
@@ -581,7 +581,7 @@ internal static partial class Tests
 
     private static void RunTests()
     {
-        Timing();TombTests();
+        Timing();TombTests();LoginTests();
         Vision();
         Session();
         IndependentBars();

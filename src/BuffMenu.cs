@@ -21,10 +21,9 @@ namespace WSHelper
         private Rectangle BuffPlus(int i){return new Rectangle(326,BuffRow(i).Y+6,30,31);}
         private Rectangle BuffRemove(int i){return new Rectangle(367,BuffRow(i).Y+5,34,33);}
         private Rectangle PrevRule {get {return new Rectangle(333,OptionsY+124,33,29);}}
+        private Rectangle BuffPreview {get {return new Rectangle(196,OptionsY+307,80,41);}}
         private Rectangle NextRule {get {return new Rectangle(373,OptionsY+124,33,29);}}
-        private Rectangle BuffPreview {get {return new Rectangle(22,OptionsY+345,146,42);}}
-        private Rectangle BuffReset {get {return new Rectangle(178,OptionsY+345,99,42);}}
-        private Rectangle BuffLock {get {return new Rectangle(287,OptionsY+345,119,42);}}
+        private Rectangle BuffLock {get {return new Rectangle(284,OptionsY+307,122,41);}}
 
         private BuffSession cooldownSelection;
         private BuffSession StatusSession {get {return page==Page.Cooldowns?cooldownSelection:buffs;}}
@@ -97,6 +96,7 @@ namespace WSHelper
             {
                 var s=buffSessions[i];
                 if(games.Exists(g=>g.Same(s.Game))) continue;
+                if(StatusPage && s==StatusSession) previewing=false;
                 if(s==buffs) buffs=null;
                 if(s==cooldownSelection) cooldownSelection=null;
                 s.Dispose();
@@ -125,6 +125,8 @@ namespace WSHelper
             foreach(var s in buffSessions)
             {
                 bool editing=StatusPage && s==StatusSession && WindowState!=FormWindowState.Minimized;
+                if(editing && !(page==Page.Buffs?s.Enabled:s.CooldownEnabled)) previewing=false;
+                bool preview=editing && previewing;
                 if((!editing && !s.Enabled && !s.CooldownEnabled) || !s.Game.Update() || s.Game.Minimized)
                 {
                     s.Pause();
@@ -134,11 +136,9 @@ namespace WSHelper
                 var frame=s.Feed.Poll(now,s.CooldownEnabled);
                 if(frame!=null) s.Read(frame);
                 else if(!s.Feed.Valid) s.ResetReadings();
-                bool preview=editing && page==Page.Buffs && s.Preview;
-                var items=s.Rules.Where(r=>r.Enabled && (preview || r.Warning && s.Feed.Valid)).ToList();
+                var items=s.Rules.Where(r=>r.Enabled && ((preview && page==Page.Buffs) || r.Warning && s.Feed.Valid)).ToList();
                 if(items.Count!=0 || s.Panel.Visible) s.Panel.Display(s.Game,items,s.Locked);
-                bool test=editing && page==Page.Cooldowns && s.CooldownPreview;
-                var cd=s.Cooldowns.Where(r=>r.Enabled && (test || r.Warning && s.Feed.Valid)).ToList();
+                var cd=s.Cooldowns.Where(r=>r.Enabled && ((preview && page==Page.Cooldowns) || r.Warning && s.Feed.Valid)).ToList();
                 if(cd.Count!=0 || s.CooldownPanel.Visible) s.CooldownPanel.Display(s.Game,cd,s.CooldownLocked);
             }
         }
@@ -148,6 +148,7 @@ namespace WSHelper
             if(refresh.Contains(p)) return 10;
             for(int i=0;i<Rows && StatusOffset+i<games.Count;i++) if(Row(i).Contains(p)) return i;
             if(StatusSession==null) return -1;
+            if(BuffPreview.Contains(p)) return 162;
             if(page==Page.Cooldowns) return HitCooldowns(p);
             if(OpenCatalog.Contains(p)) return 165;
             if(buffs.Icons.Count>8 && SwitchIcons.Contains(p)) return 166;
@@ -161,8 +162,6 @@ namespace WSHelper
             }
             if(PrevRule.Contains(p)) return 160;
             if(NextRule.Contains(p)) return 161;
-            if(BuffPreview.Contains(p)) return 162;
-            if(BuffReset.Contains(p)) return 163;
             if(BuffLock.Contains(p)) return 164;
             return -1;
         }
@@ -208,11 +207,20 @@ namespace WSHelper
             if(id==10){LoadGames();return;}
             if(id<Rows)
             {
-                if(StatusSession!=null) StatusSession.Preview=StatusSession.CooldownPreview=false;
                 var config=buffSessions.Find(s=>s.Game.Same(games[StatusOffset+id]));
+                if(config!=StatusSession) previewing=false;
                 if(page==Page.Cooldowns) cooldownSelection=config;
                 else buffs=config;
                 buffNote=null;
+                buffTick=0;
+                Invalidate();
+                return;
+            }
+            if(id==162 && StatusSession!=null)
+            {
+                bool ready=page==Page.Cooldowns?StatusSession.CooldownEnabled:StatusSession.Enabled;
+                previewing=ready && !previewing;
+                buffNote=ready?null:"请先勾选要提醒的技能";
                 buffTick=0;
                 Invalidate();
                 return;
@@ -254,23 +262,15 @@ namespace WSHelper
                 }
             }
             else if(id==160 || id==161){ScrollRules(id==160?-3:3);return;}
-            else if(id==162)
-            {
-                if(!buffs.Enabled) {buffNote="请先从技能库或当前图标添加 Buff";Invalidate();return;}
-                buffs.Preview=!buffs.Preview;
-            }
-            else if(id==163){buffs.Panel.CustomPosition=null;buffs.Panel.ChangeSize(100,false);}
             else if(id==164) buffs.Locked=!buffs.Locked;
-            if(!buffs.Enabled) buffs.Preview=false;
             SaveBuffs(buffs);
         }
 
         private void PaintBuffs(Graphics g)
         {
-            Theme.Text(g,"Buff 提醒",68,13,188,35,22,Theme.Ink,true);
-            Theme.Text(g,"每个窗口独立设置，切走后继续监测",69,46,280,20,13,Theme.Muted);
+            Theme.Text(g,"Buff 提醒",68,21,188,35,22,Theme.Ink,true);
             int count=buffSessions.Count(s=>s.Enabled);
-            Theme.Text(g,count+" 个已开启",296,17,110,30,13,count==0?Theme.Muted:Theme.Mint,true,true);
+            Theme.Text(g,count+" 个已开启",296,23,110,30,13,count==0?Theme.Muted:Theme.Mint,true,true);
             DrawGameList(g);
             if(buffs==null) return;
             int y=OptionsY;
@@ -318,12 +318,14 @@ namespace WSHelper
                 Theme.Text(g,r.Threshold+" 秒",270,row.Y+3,55,36,13,Theme.Ink,true,true);
                 Theme.Text(g,"×",368,row.Y+2,32,36,18,hover==150+i?Theme.Red:Theme.Muted,true,true);
             }
-            string tip=buffs.Preview ? (buffs.Locked?"先解除锁定，再拖动图标或绿色斜线。":"在游戏窗口内拖动，拖动绿色斜线缩放。") :
-                "滚轮调秒数，按住 Shift 每次调 5 秒。位置与大小自动保存。";
-            Theme.Text(g,buffNote??tip,22,y+303,386,34,12,Theme.Muted);
-            Button(g,BuffPreview,buffs.Preview?"完成调整":"预览与调整",162,buffs.Preview);
-            Button(g,BuffReset,"还原布局",163,false);
-            Button(g,BuffLock,buffs.Locked?"解除锁定":"锁定并穿透",164,buffs.Locked);
+            DrawStatusFooter(g,buffs.Locked);
+        }
+
+        private void DrawStatusFooter(Graphics g,bool isLocked)
+        {
+            Theme.Text(g,buffNote??"滚轮调秒数，Shift 加速",22,OptionsY+307,170,41,13,Theme.Muted);
+            DrawPreview(g,BuffPreview,162);
+            Button(g,BuffLock,isLocked?"解除锁定":"锁定并穿透",164,isLocked);
         }
 
         private static void CheckMark(Graphics g,int x,int y)

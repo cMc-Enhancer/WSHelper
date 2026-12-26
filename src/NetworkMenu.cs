@@ -33,17 +33,6 @@ namespace WSHelper
             networkNote=NetworkSession.Lost;
         }
 
-        private string NetworkCaption
-        {
-            get
-            {
-                if(network.Busy) return network.Status;
-                if(networkKey==Keys.None) return "选择一个游戏进程，按快捷键断开当前连接";
-                string key=NetworkHotkey.Label(networkKey).Replace(" + ","+");
-                return network.Active && networkSelection!=null?"已启用  ·  "+key+"  ·  PID "+networkSelection.Pid:key+"  ·  未启用，点击选择进程";
-            }
-        }
-
         private void InitNetwork()
         {
             try
@@ -118,8 +107,8 @@ namespace WSHelper
         }
         private int HitNetwork(Point p)
         {
-            if(refresh.Contains(p)) return 10;
-            for(int i=0;i<Rows && i+networkOffset<games.Count;i++) if(Row(i).Contains(p)) return i;
+            int game=HitGameList(p);
+            if(game>=0) return game;
             if(KeyField.Contains(p)) return 501;
             if(ClearKey.Contains(p)) return 502;
             if(NetworkEnable.Contains(p)) return 503;
@@ -171,8 +160,7 @@ namespace WSHelper
 
         private void PaintNetwork(Graphics g)
         {
-            Theme.Text(g,"进程断网",68,13,202,35,22,Theme.Ink,true);
-            Theme.Text(g,"只断开所选进程的当前连接，随后可重连",69,46,326,20,13,Theme.Muted);
+            Theme.Text(g,"进程断网",68,21,202,35,22,Theme.Ink,true);
             Theme.Text(g,network.Busy?"处理中":network.Active?"已启用":"未启用",
                 317,20,90,30,14,network.Active?Theme.Mint:Theme.Muted,true,true);
             DrawGameList(g);

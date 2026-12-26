@@ -16,18 +16,17 @@ namespace WSHelper
         private ChatWatch watch;
         private int chatOffset;
         private string lastAlert, chatNote;
-        private bool chatEnabled, editingAlert;
+        private bool chatEnabled;
 
         private int ChatFooter { get {return OptionsY+37+((debuffs.Length+1)/2)*37;} }
-        private int ChatHeight { get {return ChatFooter+127;} }
+        private int ChatHeight { get {return ChatFooter+93;} }
         private Rectangle SelectDebuffs { get {return new Rectangle(318,OptionsY,88,28);} }
         private Rectangle DebuffRow(int i) {return new Rectangle(22+(i%2)*196,OptionsY+33+(i/2)*37,188,33);}
         private Rectangle DebuffMinus(int i) {var row=DebuffRow(i);return new Rectangle(row.X+99,row.Y+3,25,27);}
         private Rectangle DebuffPlus(int i) {var row=DebuffRow(i);return new Rectangle(row.X+159,row.Y+3,25,27);}
-        private Rectangle AlertReset { get { return new Rectangle(196,ChatFooter,89,31); } }
-        private Rectangle AlertLock { get { return new Rectangle(292,ChatFooter,114,31); } }
-        private Rectangle ChatToggle { get { return new Rectangle(22,ChatFooter+69,210,41); } }
-        private Rectangle Preview { get { return new Rectangle(243,ChatFooter+69,163,41); } }
+        private Rectangle AlertLock { get { return new Rectangle(284,ChatFooter+35,122,41); } }
+        private Rectangle ChatToggle { get { return new Rectangle(22,ChatFooter+35,144,41); } }
+        private Rectangle ChatPreview { get { return new Rectangle(174,ChatFooter+35,102,41); } }
         private const int RowAction=100,MinusAction=200,PlusAction=300;
 
         private ChatRule[] AllRules()
@@ -107,29 +106,6 @@ namespace WSHelper
             Invalidate();
         }
 
-        private void UpdateAlertPreview()
-        {
-            if (!editingAlert || page!=Page.Chat || WindowState==FormWindowState.Minimized)
-            {
-                if (alert.IsPreview) alert.Dismiss();
-                return;
-            }
-            if (alert.Count>0 && !alert.IsPreview) return;
-            var preview=AllRules();
-            if(preview.Length==0) preview=new[]{new ChatRule(debuffs.First(d=>d.Id==128))};
-            alert.ShowAlert(time.ElapsedMilliseconds,chatSelection,
-                preview,hud.Visible?hud.Bounds:Rectangle.Empty,true);
-        }
-
-        private void SyncChatPreview()
-        {
-            if (page!=Page.Chat && editingAlert)
-            {
-                editingAlert=false;
-                UpdateAlertPreview();
-            }
-        }
-
         private void RefreshChatSelection()
         {
             chatOffset=Math.Max(0,Math.Min(games.Count-Rows,chatOffset));
@@ -137,6 +113,7 @@ namespace WSHelper
             chatSelection=games.Find(g=>g.Same(chatSelection));
             if (chatSelection==null)
             {
+                if(page==Page.Chat) previewing=false;
                 chatEnabled=false;
                 if(watch!=null) watch.Dispose();
                 watch=null;
@@ -161,6 +138,19 @@ namespace WSHelper
             catch(UnauthorizedAccessException) {chatNote="保存失败，请检查文件夹权限";}
         }
 
+        private void UpdateChatPreview()
+        {
+            if(page!=Page.Chat || !previewing || chatSelection==null || WindowState==FormWindowState.Minimized)
+            {
+                if(alert.IsPreview) alert.Dismiss();
+                return;
+            }
+            if(alert.Count>0 && !alert.IsPreview) return;
+            var rules=AllRules();
+            if(rules.Length==0) rules=new[]{new ChatRule(debuffs.First(d=>d.Id==128))};
+            alert.ShowAlert(time.ElapsedMilliseconds,chatSelection,rules,hud.Visible?hud.Bounds:Rectangle.Empty,true);
+        }
+
         private void ApplyChat()
         {
             chatNote=null;
@@ -181,7 +171,7 @@ namespace WSHelper
                 if(alert.Count>0 && !alert.IsPreview) alert.UpdateIcons(AllRules());
             }
             else if(!alert.IsPreview) alert.Dismiss();
-            if(editingAlert) UpdateAlertPreview();
+            UpdateChatPreview();
             SaveChat();
             Invalidate();
         }
@@ -197,9 +187,8 @@ namespace WSHelper
                 if(DebuffPlus(i).Contains(p)) return PlusAction+i;
                 if(DebuffRow(i).Contains(p)) return RowAction+i;
             }
+            if (ChatPreview.Contains(p)) return 51;
             if (ChatToggle.Contains(p)) return 50;
-            if (Preview.Contains(p)) return 51;
-            if (AlertReset.Contains(p)) return 52;
             if (AlertLock.Contains(p)) return 53;
             if (SelectDebuffs.Contains(p)) return 54;
             return -1;
@@ -213,6 +202,7 @@ namespace WSHelper
                 Game pick=games[chatOffset+id];
                 if (!pick.Same(chatSelection))
                 {
+                    previewing=false;
                     chatSelection=pick;
                     LoadChatProfile(pick);
                     lastAlert=null;
@@ -238,9 +228,9 @@ namespace WSHelper
             }
             else if(id==51)
             {
-                if(chatSelection==null) {chatNote="请先选择游戏窗口";Invalidate();return;}
-                editingAlert=!editingAlert;
-                UpdateAlertPreview();
+                chatNote=chatSelection==null?"请先选择游戏窗口":null;
+                previewing=chatSelection!=null && !previewing;
+                UpdateChatPreview();
             }
             else if(id==54)
             {
@@ -248,17 +238,11 @@ namespace WSHelper
                 foreach(var d in debuffs) d.Enabled=enable;
                 ApplyChat();
             }
-            else if(id==52 || id==53)
+            else if(id==53)
             {
-                if(id==52)
-                {
-                    alert.CustomPosition=null;
-                    alert.ChangeSize(100,false);
-                }
-                else alert.Locked=!alert.Locked;
+                alert.Locked=!alert.Locked;
                 if(alert.Visible) alert.ApplyLayout();
                 SaveAlertLayout();
-                if(editingAlert) UpdateAlertPreview();
             }
             Invalidate();
         }
@@ -266,21 +250,22 @@ namespace WSHelper
         private void TickChat(long now)
         {
             alert.Step(now);
-            if(editingAlert && (!alert.Visible || WindowState==FormWindowState.Minimized)) UpdateAlertPreview();
+            if(page==Page.Chat && previewing && (alert.Count==0 || WindowState==FormWindowState.Minimized))
+                UpdateChatPreview();
             if (watch==null) return;
             var result=watch.Poll(now);
             if(result==null || result.Debuffs==null || result.Debuffs.Length==0) return;
             var matches=AllRules().Where(r=>result.Debuffs.Contains(r.DebuffId)).ToArray();
             if(matches.Length==0) return;
             lastAlert=DateTime.Now.ToString("HH:mm:ss")+"  "+string.Join("、",matches.Select(r=>r.Word));
-            alert.ShowAlert(now,chatSelection,matches,hud.Visible?hud.Bounds:Rectangle.Empty,false);
+            alert.ShowAlert(now,chatSelection,matches,hud.Visible?hud.Bounds:Rectangle.Empty);
             Invalidate();
         }
 
         private void DrawChatHeader(Graphics g)
         {
-            Theme.Text(g,"聊天预警",68,13,190,35,22,Theme.Ink,true);
-            Theme.Text(g,"独立选窗，识别怪物施加的灰字状态",69,46,270,20,13,Theme.Muted);
+            Theme.Text(g,"异常状态预警",68,21,190,35,22,Theme.Ink,true);
+            DrawPageNotice(g,"请勿遮挡聊天窗，建议保留约 5 行并屏蔽喇叭");
             Theme.Text(g,watch==null?"未启动":"已开启",319,23,87,25,14,watch==null?Theme.Muted:Theme.Mint,true,true);
         }
 
@@ -322,22 +307,18 @@ namespace WSHelper
         {
             PaintDebuffs(g);
             int y=ChatFooter;
-            Theme.Text(g,"预警浮窗   "+alert.Percent+"%",22,y,165,31,14,Theme.Ink,true);
-            Button(g,AlertReset,"还原布局",52,false);
             Button(g,AlertLock,alert.Locked?"解除锁定":"锁定并穿透",53,alert.Locked);
-            string info=chatNote??(watch==null?"请保持聊天框展开，监测最近 "+ChatFrame.Lines+" 行。":watch.Status);
-            if(chatNote==null && watch!=null && lastAlert!=null && watch.Status.Contains("最近"))
+            string info=chatNote??(watch==null?"":watch.Status);
+            if(chatNote==null && watch!=null && lastAlert!=null && watch.Status.Contains("灰字状态"))
                 info="上次预警   "+lastAlert;
-            if(editingAlert) info=alert.Locked?"已锁定，解除锁定后可以拖动和缩放。":
-                "拖动图标移动，拖动绿色斜线缩放，双击斜线还原大小。";
             if(hover>=RowAction && hover%100<debuffs.Length)
             {
                 var d=debuffs[hover%100];
                 info=d.Name+"  ·  "+d.Hint+"  ·  默认 "+d.DefaultSeconds+" 秒";
             }
-            Theme.Text(g,info,22,y+34,385,29,12,chatNote==null?Theme.Muted:Theme.Amber);
+            Theme.Text(g,info,22,y,385,29,12,chatNote==null?Theme.Muted:Theme.Amber);
+            DrawPreview(g,ChatPreview,51);
             Button(g,ChatToggle,watch==null?"开启预警":"停止预警",50,false,watch==null);
-            Button(g,Preview,editingAlert?"完成调整":"预览与调整",51,true);
         }
     }
 }

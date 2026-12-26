@@ -21,6 +21,12 @@ namespace WSHelper
         [STAThread]
         public static void Main(string[] args)
         {
+            if(args.Length>0 && args[0]==LoginSession.Argument)
+            {
+                Native.EnableDpi();
+                Environment.ExitCode=LoginSession.Worker(args);
+                return;
+            }
             if(args.Length>0 && args[0]==NetworkSession.Argument)
             {
                 Environment.ExitCode=NetworkSession.Worker(args);
@@ -88,7 +94,6 @@ namespace WSHelper
             false, System.Threading.EventResetMode.AutoReset, ShowMenuEvent);
         private readonly Overlay hud = new Overlay();
         private readonly string settings = ProfileStore.Settings;
-        private readonly string[] positions = { "顶部居中", "窗口右上", "窗口居中", "自由位置" };
         private List<Game> games = new List<Game>();
         private Game selected;
         private Monitor monitor;
@@ -99,13 +104,19 @@ namespace WSHelper
         private long refreshAt, paintAt, hudAt;
         private int rowLimit=5;
         private int Rows {get {return games.Count==0?2:Math.Min(rowLimit,games.Count);}}
-        private int GameOffset {get {return page==Page.Tomb?tombOffset:page==Page.Network?networkOffset:page==Page.Player?playerOffset:StatusPage?StatusOffset:page==Page.Chat?chatOffset:offset;}}
-        private int OptionsY { get { return 113 + Rows * 60; } }
-        private readonly Rectangle refresh = new Rectangle(331, 72, 75, 30);
-        private Rectangle Toggle { get { return new Rectangle(22, OptionsY + 172, 240, 43); } }
-        private Rectangle Minimize { get { return new Rectangle(273, OptionsY + 172, 133, 43); } }
-        private Rectangle Row(int i) { return new Rectangle(22, 108 + i * 60, 384, 53); }
-        private Rectangle Place(int i) { return new Rectangle(22 + i * 98, 105, 90, 34); }
+        private int GameOffset {get {return page==Page.Login?loginOffset:page==Page.Tomb?tombOffset:page==Page.Network?networkOffset:page==Page.Player?playerOffset:StatusPage?StatusOffset:page==Page.Chat?chatOffset:offset;}}
+        private static void DrawPageNotice(Graphics g,string message)
+        {
+            Theme.Box(g,new Rectangle(22,65,384,36),Color.FromArgb(65,47,27),Color.FromArgb(128,88,40),8);
+            Theme.Text(g,message,22,65,384,36,15,Theme.Amber,true,true);
+        }
+
+        private int ListTop { get { return (page==Page.Chat || page==Page.Login)?140:99; } }
+        private int OptionsY { get { return ListTop + 5 + Rows * 60; } }
+        private Rectangle refresh { get { return new Rectangle(331,ListTop-36,75,30); } }
+        private Rectangle Toggle { get { return new Rectangle(22, OptionsY + 110, monitor==null?100:142, 43); } }
+        private Rectangle Minimize { get { return new Rectangle(monitor==null?214:174, OptionsY + 110, monitor==null?78:116, 43); } }
+        private Rectangle Row(int i) { return new Rectangle(22, ListTop + i * 60, 384, 53); }
 
         public Dashboard(int pid)
         {
@@ -191,20 +202,21 @@ namespace WSHelper
             }
             int height=Screen.FromControl(this).WorkingArea.Height;
             int controls=PageControls;
-            rowLimit=Math.Max(1,Math.Min(5,(height-113-controls-48)/60));
+            rowLimit=Math.Max(1,Math.Min(5,(height-ListTop-5-controls-48)/60));
             RefreshPlayers();
             RefreshBuffs();
             RefreshChatSelection();
             RefreshNetworkSelection();
             RefreshTomb();
+            RefreshLoginSelection();
             FitPage();
-            SyncChatPreview();
             offset = Math.Max(0, Math.Min(games.Count - Rows, offset));
             if (selected != null)
             {
                 selected = games.Find(g => g.Same(selected));
                 if (selected == null)
                 {
+                    if(page==Page.Timer) previewing=false;
                     Stop(false);
                     message = "原窗口已关闭，请重新选择。";
                 }
@@ -219,6 +231,7 @@ namespace WSHelper
             if (selected == null || !selected.Update()) { LoadGames(); return; }
             if (monitor != null) monitor.Dispose();
             message = null;
+            if(page==Page.Timer) previewing=false;
             monitor = new Monitor(selected);
             hudAt = 0;
             Save();
@@ -244,6 +257,7 @@ namespace WSHelper
             }
             long now = time.ElapsedMilliseconds;
             UpdateTick(now);
+            if(dragSource>=0) TickLoginDrag(now);
             if (now >= refreshAt) LoadGames();
 #if !UI_TESTS && !TEST_NO_OCR && !TEST_NO_CAPTURE
             CheckCharacters(now);
@@ -285,26 +299,22 @@ namespace WSHelper
                 if (PlayerTile.Contains(p)) return 39;
                 if (CooldownTile.Contains(p)) return 40;
                 if (TombTile.Contains(p)) return 42;
+                if (LoginTile.Contains(p)) return 44;
                 if (NetworkTile.Contains(p)) return 41;
+                if (HistoryButton.Contains(p)) return 45;
                 if (UpdateButton.Contains(p)) return 43;
                 return -1;
             }
             if (Back.Contains(p)) return 32;
+            if (page == Page.History) return HitHistory(p);
+            if (page == Page.Login) return HitLogin(p);
             if (page == Page.Tomb) return HitTomb(p);
             if (page == Page.Network) return HitNetwork(p);
             if (page == Page.Chat) return HitChat(p);
             if (StatusPage) return HitBuffs(p);
             if (page == Page.Player) return HitPlayer(p);
-            if (page == Page.TimerOverlay)
-            {
-                for (int i = 0; i < positions.Length; i++) if (Place(i).Contains(p)) return i + 20;
-                if (SizeTrack.Contains(p)) return 33;
-                if (RestoreSize.Contains(p)) return 34;
-                if (LockToggle.Contains(p)) return 35;
-                if (Done.Contains(p)) return 36;
-                return -1;
-            }
-            if (TimerOverlayButton.Contains(p)) return 31;
+            if (monitor==null && TimerPreview.Contains(p)) return 31;
+            if (TimerLock.Contains(p)) return 35;
             if (refresh.Contains(p)) return 10;
             if (Toggle.Contains(p) && selected != null) return 12;
             if (Minimize.Contains(p)) return 13;
@@ -314,47 +324,44 @@ namespace WSHelper
 
         protected override void OnMouseDown(MouseEventArgs e)
         {
-            if (e.Button == MouseButtons.Left && HitTest(e.Location) == 33)
-            {
-                sliding = true;
-                Capture = true;
-                SetSlider(e.X, false);
-            }
+            gripGesture=page==Page.Login && e.Button==MouseButtons.Left && BeginLoginDrag(e.Location);
         }
         protected override void OnMouseUp(MouseEventArgs e)
         {
-            if (!sliding) return;
-            SetSlider(e.X, true);
-            sliding = false;
-            Capture = false;
+            if(dragSource>=0) { EndLoginDrag(e.Location); return; }
         }
         protected override void OnMouseCaptureChanged(EventArgs e)
         {
-            if (sliding && !Capture) { sliding = false; Save(); }
+            if(dragSource>=0 && !Capture) CancelLoginDrag();
             base.OnMouseCaptureChanged(e);
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
-            if (sliding) { SetSlider(e.X, false); return; }
+            if(dragSource>=0) { MoveLoginDrag(e.Location); return; }
             int next = HitTest(e.Location);
             if (next == hover) return;
             hover = next;
-            Cursor = hover == -1 ? Cursors.Default : Cursors.Hand;
+            Cursor = hover == -1 ? Cursors.Default : page==Page.Login && hover>=730 ? Cursors.SizeNS : Cursors.Hand;
             Invalidate();
         }
         protected override void OnMouseLeave(EventArgs e) { hover = -1; Invalidate(); }
         protected override void OnMouseWheel(MouseEventArgs e)
         {
+            if(page==Page.History) { ScrollHistory(-Math.Sign(e.Delta)*62); return; }
             if(StatusPage) {WheelBuffs(e);return;}
-            if(page==Page.Tomb)
+            if(page==Page.Login && e.Y>=OptionsY && loginProfiles!=null && loginProfiles.Count>LoginRows)
             {
-                tombOffset=Math.Max(0,Math.Min(games.Count-Rows,tombOffset-Math.Sign(e.Delta)));
-                Invalidate();return;
+                ScrollProfiles(-Math.Sign(e.Delta));
+                if(dragSource>=0) MoveLoginDrag(e.Location);
+                return;
             }
-            if(page==Page.Network)
+            if(page==Page.Tomb || page==Page.Network || page==Page.Login)
             {
-                networkOffset=Math.Max(0,Math.Min(games.Count-Rows,networkOffset-Math.Sign(e.Delta)));
+                int next=Math.Max(0,Math.Min(games.Count-Rows,GameOffset-Math.Sign(e.Delta)));
+                if(page==Page.Login) loginOffset=next;
+                else if(page==Page.Tomb) tombOffset=next;
+                else networkOffset=next;
                 Invalidate();
                 return;
             }
@@ -377,32 +384,41 @@ namespace WSHelper
 
         protected override void OnMouseClick(MouseEventArgs e)
         {
+            if(gripGesture || dragSource>=0) return;
             if(e.Button==MouseButtons.Right && (StatusPage || page==Page.Player || page==Page.Timer || page==Page.Chat))
             {
                 for(int i=0;i<Rows && i+GameOffset<games.Count;i++)
                     if(Row(i).Contains(e.Location)) {ChooseProfile(games[i+GameOffset]);return;}
             }
-            if (e.Button != MouseButtons.Left || sliding) return;
+            if (e.Button != MouseButtons.Left) return;
             int what = HitTest(e.Location);
             if (what == 30) { Navigate(Page.Timer); return; }
-            if (what == 31) { Navigate(Page.TimerOverlay); return; }
             if (what == 37) { Navigate(Page.Chat); return; }
             if (what == 38) { Navigate(Page.Buffs); return; }
+            if (page==Page.Home && what==45) { ShowHistory();return; }
             if (what == 43) { ClickUpdate(); return; }
             if (page == Page.Home && what == 42) { Navigate(Page.Tomb); return; }
+            if (page == Page.Home && what == 44) { ShowLogin(); return; }
             if (page == Page.Home && what == 41) { Navigate(Page.Network); return; }
             if (page == Page.Home && what == 40) { Navigate(Page.Cooldowns); return; }
             if (what == 39) { Navigate(Page.Player); return; }
-            if (what == 32 || what == 36) { GoBack(); return; }
+            if (what == 32) { GoBack(); return; }
+            if (page == Page.History) { ClickHistory(what);return; }
+            if (page == Page.Login) { ClickLogin(what);return; }
             if (page == Page.Tomb) { ClickTomb(what);return; }
             if (page == Page.Network) { ClickNetwork(what);return; }
             if (page == Page.Chat) { ClickChat(what); return; }
             if (StatusPage) { ClickBuffs(what); return; }
             if (page == Page.Player) { ClickPlayer(what); return; }
-            if (what == 34) hud.ChangeSize(100, true);
+            if (what==31)
+            {
+                if(selected==null) message="请先选择游戏窗口";
+                else { previewing=!previewing; message=null; UpdateOverlay(time.ElapsedMilliseconds); }
+            }
             if (what == 35) { locked = !locked; Save(); UpdateOverlay(time.ElapsedMilliseconds); }
             if (what >= 0 && what < Rows)
             {
+                if(!games[offset+what].Same(selected)) { previewing=false; hudAt=0; }
                 selected = games[offset + what];
                 LoadTimerProfile(selected);
                 message = null;
@@ -412,13 +428,6 @@ namespace WSHelper
             if (what == 10) LoadGames();
             if (what == 12) { if (monitor == null) Start(); else Stop(); }
             if (what == 13) WindowState = FormWindowState.Minimized;
-            if (what >= 20 && what < 20 + positions.Length)
-            {
-                position = what - 20;
-                if (position == Overlay.Free && !hud.CustomPosition.HasValue) hud.CustomPosition = hud.Location;
-                Save();
-                UpdateOverlay(time.ElapsedMilliseconds);
-            }
             Invalidate();
         }
 
@@ -434,7 +443,7 @@ namespace WSHelper
         private void DrawGame(Graphics g, int i)
         {
             Game game = games[i + GameOffset];
-            bool chosen = page==Page.Tomb ? game.Same(tombGame) : page==Page.Network ? game.Same(networkSelection) : page==Page.Player ? player!=null && game.Same(player.Game) :
+            bool chosen = page==Page.Login ? game.Same(loginSelection) : page==Page.Tomb ? game.Same(tombGame) : page==Page.Network ? game.Same(networkSelection) : page==Page.Player ? player!=null && game.Same(player.Game) :
                 StatusPage ? StatusSession!=null && game.Same(StatusSession.Game) : game.Same(page==Page.Chat?chatSelection:selected);
             Rectangle r = Row(i), b = game.Bounds;
             Color accent = chosen ? Theme.Mint : Theme.Muted;
@@ -468,10 +477,11 @@ namespace WSHelper
             g.SmoothingMode = SmoothingMode.AntiAlias;
             if (page == Page.Home) { PaintHome(g); return; }
             DrawBack(g);
-            if (page == Page.TimerOverlay) { PaintTimerOverlay(g); return; }
             if (page == Page.Buffs) { PaintBuffs(g);return; }
             if (page == Page.Cooldowns) { PaintCooldowns(g);return; }
             if (page == Page.Player) { PaintPlayer(g);return; }
+            if (page == Page.History) { PaintHistory(g);return; }
+            if (page == Page.Login) { PaintLogin(g);return; }
             if (page == Page.Tomb) { PaintTomb(g);return; }
             if (page == Page.Network) { PaintNetwork(g);return; }
             if (page == Page.Chat) DrawChatHeader(g);
@@ -484,8 +494,7 @@ namespace WSHelper
         private void DrawTimerHeader(Graphics g)
         {
             var timer = monitor == null ? null : monitor.Timer;
-            Theme.Text(g, "伤害倒计时", 68, 13, 195, 35, 22, Theme.Ink, true);
-            Theme.Text(g, "命中后倒数 30 秒，切走后继续", 69, 46, 240, 20, 13, Theme.Muted);
+            Theme.Text(g, "吃经验计时器", 68, 21, 195, 35, 22, Theme.Ink, true);
             string state = timer == null ? "未启动" : monitor.Failed ? "画面异常" :
                 timer.Active ? "前台监测" : "等待切入";
             Color color = timer == null ? Theme.Muted : monitor.Failed ? Theme.Amber : Theme.Mint;
@@ -493,18 +502,25 @@ namespace WSHelper
             Theme.Text(g, state, 337, 23, 78, 25, 14, color, true);
         }
 
+        private int HitGameList(Point p)
+        {
+            if(refresh.Contains(p)) return 10;
+            for(int i=0;i<Rows && i+GameOffset<games.Count;i++) if(Row(i).Contains(p)) return i;
+            return -1;
+        }
+
         private void DrawGameList(Graphics g)
         {
             string title = "游戏窗口   " + games.Count + (games.Count > Rows ? "  ·  滚轮查看更多" :
-                page==Page.Network || page==Page.Tomb ? "  ·  单选" : "  ·  右键管理角色配置");
-            Theme.Text(g, title, 22, 73, 270, 29, 14, Theme.Ink, true);
+                page==Page.Network || page==Page.Tomb || page==Page.Login ? "  ·  单选" : "  ·  右键管理角色配置");
+            Theme.Text(g, title, 22, ListTop-35, 270, 29, 14, Theme.Ink, true);
             Theme.Text(g, "刷新列表", refresh.X, refresh.Y, refresh.Width, refresh.Height, 13,
                 hover == 10 ? Theme.Ink : Theme.Mint, false, true);
             if (games.Count == 0)
             {
-                Theme.Box(g, new Rectangle(22, 108, 384, 113), Theme.Panel, Theme.Border, 10);
-                Theme.Text(g, "未找到 wms.bin 窗口", 22, 132, 384, 36, 16, Theme.Ink, true, true);
-                Theme.Text(g, "启动游戏后会自动刷新", 22, 169, 384, 26, 13, Theme.Muted, false, true);
+                Theme.Box(g, new Rectangle(22, ListTop, 384, 113), Theme.Panel, Theme.Border, 10);
+                Theme.Text(g, "未找到 wms.bin 窗口", 22, ListTop+24, 384, 36, 16, Theme.Ink, true, true);
+                Theme.Text(g, "启动游戏后会自动刷新", 22, ListTop+61, 384, 26, 13, Theme.Muted, false, true);
             }
             int start = GameOffset;
             for (int i = 0; i < Rows && i + start < games.Count; i++) DrawGame(g, i);
@@ -514,10 +530,11 @@ namespace WSHelper
         {
             var timer = monitor == null ? null : monitor.Timer;
             int y = OptionsY;
-            DrawTimerOverlayButton(g);
-            Theme.Text(g, "优先识别新血条", 22, y+79, 120, 36, 14, Theme.Ink, true);
-            Theme.Text(g, "辅助判定需同时满足扣蓝和新伤害数字", 147, y+79, 259, 36, 12, Theme.Mint);
-            using (var pen = new Pen(Theme.Border)) g.DrawLine(pen, 22, y + 121, 406, y + 121);
+            if(monitor==null) DrawPreview(g,TimerPreview,31);
+            Button(g, TimerLock, locked ? "解除锁定" : "锁定并穿透", 35, locked);
+            Theme.Text(g, "优先识别新血条", 22, y+17, 120, 36, 14, Theme.Ink, true);
+            Theme.Text(g, "辅助判定需同时满足扣蓝和新伤害数字", 147, y+17, 259, 36, 12, Theme.Mint);
+            using (var pen = new Pen(Theme.Border)) g.DrawLine(pen, 22, y + 59, 406, y + 59);
             string info = message ?? (selected == null ? "选择一个游戏窗口开始。" : "前台检测新血条，切走后继续倒数。");
             if (monitor != null)
             {
@@ -525,7 +542,7 @@ namespace WSHelper
                     timer.LastHit >= 0 ? "上次命中  " + monitor.LastEvent + "     已计时 " + timer.Hits + " 次" :
                     timer.Active ? "等待新血条或扣蓝并出现伤害数字。" : "请切到选中的游戏窗口，切走后继续倒数。";
             }
-            Theme.Text(g, info, 22, y + 127, 388, 37, 13, Theme.Muted);
+            Theme.Text(g, info, 22, y + 65, 388, 37, 13, Theme.Muted);
             Button(g, Toggle, monitor == null ? "开始监测" : "停止监测", 12, false, monitor == null && selected != null);
             Button(g, Minimize, "最小化", 13, false, monitor != null);
         }
@@ -533,6 +550,7 @@ namespace WSHelper
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             closing = true;
+            loginSession.Dispose();
             updateRequest++;
             tick.Dispose();
             StopNetwork();

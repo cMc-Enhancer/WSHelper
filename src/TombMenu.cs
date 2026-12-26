@@ -25,8 +25,6 @@ namespace WSHelper
         private static readonly string[] labels={"提前时间","边缘间距"};
         private string tombNote="请先选择一个游戏进程",lastTomb="";
         private bool TombOn {get{return simulate || armed || tombNetwork.Busy;}}
-        private string TombCaption {get{return !TombOn || tombGame==null?"狮子王远征  ·  可先模拟判定":
-            (simulate?"仅模拟":tombNetwork.Active?"自动下线已启用":"处理中")+"  ·  PID "+tombGame.Pid;}}
         private Rectangle TombButton(int i)
         {
             if(i>=4) return new Rectangle(i==4?22:193,OptionsY+206,i==4?161:213,42);
@@ -64,8 +62,8 @@ namespace WSHelper
         }
         private int HitTomb(Point p)
         {
-            if(refresh.Contains(p)) return 10;
-            for(int i=0;i<Rows && i+tombOffset<games.Count;i++) if(Row(i).Contains(p)) return i;
+            int game=HitGameList(p);
+            if(game>=0) return game;
             for(int i=0;i<6;i++) if(TombButton(i).Contains(p)) return 600+i;
             return -1;
         }
@@ -153,8 +151,7 @@ namespace WSHelper
 
         private void PaintTomb(Graphics g)
         {
-            Theme.Text(g,"墓碑自动下线",68,13,220,35,22,Theme.Ink,true);
-            Theme.Text(g,"仅断开所选进程，同进程重连后继续监测",69,46,335,20,13,Theme.Muted);
+            Theme.Text(g,"墓碑自动下线",68,21,220,35,22,Theme.Ink,true);
             Theme.Text(g,simulate?"仅模拟":tombNetwork.Active?"已启用":tombNetwork.Busy?"处理中":"未启用",
                 303,20,105,30,14,TombOn?Theme.Amber:Theme.Muted,true,true);
             DrawGameList(g);

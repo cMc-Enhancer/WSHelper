@@ -70,6 +70,16 @@ internal static partial class Tests
 
     private static void UpdateChecks()
     {
+        var history=ReleaseEntry.Initial();
+        var response=@"[{""tag_name"":""v1.2.0"",""draft"":false,""prerelease"":false,""body"":""duplicate""},
+            {""tag_name"":""v1.3.0"",""draft"":false,""prerelease"":false,""body"":""- first\n- second""},
+            {""tag_name"":""v1.10.0"",""draft"":false,""prerelease"":false,""body"":""latest""},
+            {""tag_name"":""v1.10.1"",""draft"":false,""prerelease"":true},
+            {""tag_name"":""v1.11.0"",""draft"":true,""prerelease"":false},
+            {""tag_name"":""v1.1.1"",""draft"":false,""prerelease"":false}]";
+        ReleaseEntry.Append(history,response);
+        Check(history.Count==3 && history[0].Version=="1.10.0" && history[2].Notes=="初版","history filters and sorts published versions");
+        Check(history[1].Notes=="first\nsecond","history shows release notes");
         Check(UpdateService.CompareVersions("1.2.0", "1.1.1") > 0 &&
               UpdateService.CompareVersions("v1.2.0", "1.2.0") == 0 &&
               UpdateService.CompareVersions("1.1.10", "1.1.9") > 0 &&

@@ -135,7 +135,7 @@ namespace WSHelper
             }
         }
 
-        private static HttpWebRequest CreateRequest(string url)
+        internal static HttpWebRequest CreateRequest(string url)
         {
             var request = (HttpWebRequest)WebRequest.Create(url);
             request.UserAgent = "WSHelper/" + Release.Number;
@@ -255,7 +255,7 @@ namespace WSHelper
             catch (UnauthorizedAccessException) { }
         }
 
-        private sealed class Json
+        internal sealed class Json
         {
             private readonly string text;
             private int index;
@@ -268,14 +268,19 @@ namespace WSHelper
 
             internal static Dictionary<string, object> ParseObject(string text)
             {
+                var result=Parse(text) as Dictionary<string, object>;
+                if(result==null) throw new InvalidDataException("更新清单格式错误");
+                return result;
+            }
+
+            internal static object Parse(string text)
+            {
                 if (text == null) throw new InvalidDataException("更新清单为空");
                 var reader = new Json(text);
                 object value = reader.ReadValue();
                 reader.SkipWhite();
                 if (reader.index != reader.text.Length) throw reader.Fail();
-                var result = value as Dictionary<string, object>;
-                if (result == null) throw reader.Fail();
-                return result;
+                return value;
             }
 
             private InvalidDataException Fail()

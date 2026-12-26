@@ -81,6 +81,9 @@ namespace WSHelper
             }
             return 0;
         }
+        [System.Runtime.InteropServices.DllImport("user32.dll",EntryPoint="SetWindowPos")]
+        private static extern bool PositionTestClient(IntPtr window,IntPtr after,int x,int y,int w,int h,uint flags);
+
         private static void ForeignCover(Game game,WindowLayer[] shown,Action show)
         {
             var start=new ProcessStartInfo(Application.ExecutablePath,"--test-cover"){
@@ -98,6 +101,11 @@ namespace WSHelper
                     Check(pid==child.Id && pid!=game.Pid && Native.IsWindowVisible(hwnd),"independent blocker process");
                     var old=Native.GetForegroundWindow();
                     foreach(var panel in shown) panel.Hide();
+                    // The OS may put a new background process below the previous foreground test host.
+                    // Place only our offscreen mock client below the child, without activating either.
+                    Check(TestClients.Hosts.Any(f=>f.Handle==game.Handle) &&
+                        PositionTestClient(game.Handle,hwnd,0,0,0,0,1|2|16|512) && Z(hwnd)<Z(game.Handle),
+                        "foreign cover is above the mock client before showing overlays");
                     show();
                     foreach(var panel in shown) CheckLayer(panel,game,hwnd);
                     Check(old==Native.GetForegroundWindow(),"cross-process occlusion does not steal focus");
@@ -186,7 +194,6 @@ namespace WSHelper
                 Check(!list.Visible,"picker empty state");
                 picker.Close();
             }
-            d.Hit(d.BuffPreview);
             Render(d,"buff-menu");
             d.Hit(Back);
             d.Hit(CooldownTile);
@@ -196,11 +203,13 @@ namespace WSHelper
             d.Hit(d.CooldownPlus(1));
             Check(session.Cooldowns.All(r=>r.Enabled) && session.Cooldowns[1].Threshold==11 &&
                 session.Cooldowns[0].Threshold==10 && session.Rules[1].Threshold==10,"independent threshold");
-            d.Hit(d.BuffPreview);
-            Check(session.CooldownPreview && !session.Preview,"separate previews");
+            d.Hit(d.BuffLock);
+            Check(session.CooldownLocked && !session.Locked,"independent locks");
+            d.Hit(d.BuffLock);
             Render(d,"cooldowns");
-            d.Hit(d.Row(1));
-            Check(d.cooldownSelection!=session && !session.CooldownPreview && session.CooldownEnabled &&
+            d.Hit(d.BuffPreview);Check(d.previewing,"cooldown preview");
+            d.Hit(d.Row(1));Check(!d.previewing,"switch ends cooldown preview");
+            Check(d.cooldownSelection!=session && session.CooldownEnabled &&
                 !d.cooldownSelection.CooldownEnabled && d.buffs==session,"switch client without affecting buff page");
             d.Hit(d.Row(0));
             d.Hit(Back);
@@ -245,8 +254,8 @@ namespace WSHelper
                 var shown=new WindowLayer[]{d.hud,d.alert,session.Panel,session.CooldownPanel,d.players[0].Panel};
                 var old=Native.GetForegroundWindow();
                 Action show=delegate{
-                    d.hud.Display(game,null,1,0,false,false);
-                    d.alert.ShowAlert(0,game,new[]{new ChatRule(ChatDebuff.Create()[2])},Rectangle.Empty,true);
+                    d.hud.Display(game,new Countdown(),1,0,false,false);
+                    d.alert.ShowAlert(0,game,new[]{new ChatRule(ChatDebuff.Create()[2])},Rectangle.Empty);
                     session.Panel.Display(game,session.Rules,false);
                     session.CooldownPanel.Display(game,session.Cooldowns.ToList(),false);
                     d.players[0].Panel.Display(game,effect,100);
@@ -257,7 +266,60 @@ namespace WSHelper
                 foreach(var panel in shown) CheckLayer(panel,game,cover.Handle);
                 Check(Native.GetForegroundWindow()==old,"showing overlays does not change focus");
                 Check(session.CooldownPanel.LeftGrip && session.Panel.LeftGrip,"resize pinned panels from free side");
+                // Simulate foreground selection without stealing focus from the user's desktop.
+                first.BringToFront();
+                WindowLayer.TestForeground=first.Handle;
+                try
+                {
+                    // No display/timer tick between the event and the checks.
+                    foreach(var panel in shown)
+                    {
+                        Check((Style(panel.Handle,-20)&8)!=0 && Z(panel.Handle)<Z(first.Handle),
+                            panel.GetType().Name+" follows foreground client");
+                        foreach(var handle in panel.OwnedForms.OfType<ResizeGrip>().Where(r=>r.Visible))
+                            Check(Z(handle.Handle)<Z(panel.Handle),"foreground grip stays above its panel");
+                    }
+                    Check(Native.GetForegroundWindow()==old,"foreground stack preserves focus");
+                }
+                finally { WindowLayer.TestForeground=IntPtr.Zero; }
+                cover.BringToFront();
+                show();
+                foreach(var panel in shown) CheckLayer(panel,game,cover.Handle);
+                int visibilityChanges=0;
+                EventHandler changed=delegate{ visibilityChanges++; };
+                foreach(var panel in shown) panel.VisibleChanged+=changed;
+                try
+                {
+                    for(int pass=0;pass<4;pass++)
+                    {
+                        first.BringToFront();
+                        WindowLayer.TestForeground=first.Handle;
+                        Check(shown.All(f=>Z(f.Handle)<Z(first.Handle)),"return restores layers before next frame");
+                        cover.BringToFront();
+                        WindowLayer.TestForeground=cover.Handle;
+                        Check(shown.All(f=>Z(cover.Handle)<Z(f.Handle) && Z(f.Handle)<Z(first.Handle)),
+                            "immediate occlusion without polling");
+                    }
+                    Check(visibilityChanges==0,"switching never hides or reshow panels");
+                }
+                finally
+                {
+                    WindowLayer.TestForeground=IntPtr.Zero;
+                    foreach(var panel in shown) panel.VisibleChanged-=changed;
+                }
                 ForeignCover(game,shown,show);
+                first.TopMost=true;
+                show();
+                Check(shown.All(panel=>Z(panel.Handle)<Z(first.Handle)),"topmost game remains below overlays");
+                cover.TopMost=true;
+                show();
+                Check(shown.All(panel=>Z(cover.Handle)<Z(panel.Handle) && Z(panel.Handle)<Z(first.Handle)),
+                    "topmost cover still obscures game and overlays");
+                first.TopMost=false;
+                cover.TopMost=false;
+                cover.BringToFront();
+                show();
+                foreach(var panel in shown) CheckLayer(panel,game,cover.Handle);
                 Render(session.Panel,"buff-missing");
                 Render(session.CooldownPanel,"ready");
                 var btn=session.CooldownPanel;
@@ -299,7 +361,7 @@ namespace WSHelper
                     first.Size=new Size(800,600);
                     many.ChangeSize(250,false);
                     many.ShowAlert(0,game,ChatDebuff.Create().Select(status=>new ChatRule(status)).ToArray(),
-                        Rectangle.Empty,true);
+                        Rectangle.Empty);
                     Check(many.Visible && many.Count==ChatDebuff.Create().Length && many.Percent>=OverlaySize.Min && game.Bounds.Contains(many.Bounds),
                         "many notices at high zoom wrap inside a small client");
                     first.Bounds=bounds;

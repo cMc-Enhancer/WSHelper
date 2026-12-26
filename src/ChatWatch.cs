@@ -240,7 +240,7 @@ namespace WSHelper
                 gray.Recognize(frame,previous,reader,ref glyphOnly);
                 var ids=DebuffReader.Fresh(frame,previous);
                 previous=frame;
-                string status=(background==null?"监测中":"后台捕获")+" · 灰字状态 · 最近 "+ChatFrame.Lines+" 行";
+                string status=(background==null?"监测中":"后台捕获")+" · 灰字状态";
                 if(glyphOnly) status+=" · 字形匹配";
                 return new ChatResult {Status=status, Debuffs=ids};
             }

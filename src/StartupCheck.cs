@@ -86,7 +86,7 @@ namespace WSHelper
                 var heading=new Label {Text="简体中文 OCR 暂不可用",AutoSize=true,
                     Font=new Font(form.Font.FontFamily,13F,FontStyle.Bold),Location=new Point(20,17)};
                 var details=new Label {Bounds=new Rectangle(21,58,417,85),
-                    Text="聊天预警将使用内置字形匹配，部分灰字可能漏报。其他功能仍可使用。\n\n安装需联网并授权 Windows 添加简体中文基础组件和 OCR。"};
+                    Text="异常状态预警将使用内置字形匹配，部分灰字可能漏报。其他功能仍可使用。\n\n安装需联网并授权 Windows 添加简体中文基础组件和 OCR。"};
                 var skip=new CheckBox {Text="下次不再提醒",AutoSize=true,Location=new Point(23,145),Checked=muted};
                 var install=new Button {Text="立即安装",Bounds=new Rectangle(216,174,104,33)};
                 var later=new Button {Text="跳过并继续",Bounds=new Rectangle(330,174,104,33),DialogResult=DialogResult.Cancel};
@@ -131,7 +131,7 @@ namespace WSHelper
             }
             catch(Win32Exception ex) { result=ex.NativeErrorCode==1223?"已取消安装。":"无法启动 Windows 安装工具。"+ex.Message; }
             catch(Exception ex) {result="无法完成安装。"+ex.Message;}
-            if(!Available(ProbeOcr)) result+="\n聊天预警继续使用字形匹配。可在首页按 F1 重试。";
+            if(!Available(ProbeOcr)) result+="\n异常状态预警继续使用字形匹配。可在首页按 F1 重试。";
             MessageBox.Show(owner,result,Title);
         }
 

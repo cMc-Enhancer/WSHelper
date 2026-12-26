@@ -12,8 +12,9 @@ namespace WSHelper
     {
         private enum UpdateState { Idle, Checking, UpToDate, Available, Downloading, Installing, Failed }
 
-        private static Rectangle UpdateButton { get { return new Rectangle(22, TombTile.Bottom + 12, 384, 42); } }
+        private static Rectangle UpdateButton { get { return new Rectangle(22, LoginTile.Bottom + 14, 244, 42); } }
 
+        private static Rectangle HistoryButton { get { return new Rectangle(276,UpdateButton.Y,130,42); } }
         private UpdateState updateState;
         private UpdateManifest pendingUpdate;
         private int updateProgress;
@@ -238,7 +239,17 @@ namespace WSHelper
                 g.DrawArc(pen, 38, y - 8, 16, 16, -60, 290);
                 g.DrawLines(pen, new[] { new Point(47, y - 11), new Point(53, y - 9), new Point(52, y - 3) });
             }
-            Theme.Text(g, "检查更新", 66, r.Top, 84, r.Height, 14, Theme.Ink, true);
+            var log=HistoryButton;
+            Theme.Box(g,log,hover==45?Color.FromArgb(25,33,44):Theme.Panel,hover==45?Theme.Mint:Theme.Border,11);
+            using(var pen=new Pen(Theme.Muted,1.6f))
+            {
+                for(int i=-1;i<=1;i++)
+                {
+                    g.DrawLine(pen,298,y+i*6,300,y+i*6);
+                    g.DrawLine(pen,304,y+i*6,316,y+i*6);
+                }
+            }
+            Theme.Text(g,"更新日志",326,log.Y,76,log.Height,14,Theme.Ink,true);
             string status;
             Color color;
             switch (updateState)
@@ -248,11 +259,11 @@ namespace WSHelper
                     color = Theme.Muted;
                     break;
                 case UpdateState.UpToDate:
-                    status = "已是最新版本 v" + Release.Number;
+                    status = "检查更新";
                     color = Theme.Muted;
                     break;
                 case UpdateState.Available:
-                    status = "发现新版本 v" + pendingUpdate.Version + "，点击更新";
+                    status = "更新至 v" + pendingUpdate.Version;
                     color = Theme.Mint;
                     break;
                 case UpdateState.Downloading:
@@ -268,11 +279,14 @@ namespace WSHelper
                     color = Theme.Amber;
                     break;
                 default:
-                    status = "当前 v" + Release.Number;
+                    status = "检查更新";
                     color = Theme.Muted;
                     break;
             }
-            Theme.Text(g, status, 150, r.Top, 244, r.Height, 13, color, updateState == UpdateState.Available, true);
+            bool idle=updateState==UpdateState.Idle || updateState==UpdateState.UpToDate;
+            Theme.Text(g,status,66,r.Top,idle?90:190,r.Height,14,idle?Theme.Ink:color,true);
+            if(idle) Theme.Text(g,(updateState==UpdateState.UpToDate?"最新 ":"")+"v"+Release.Number,
+                150,r.Top,108,r.Height,13,Theme.Muted,false,true);
         }
     }
 }

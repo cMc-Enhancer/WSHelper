@@ -234,7 +234,7 @@ namespace WSHelper
         public List<BuffIcon> Icons=new List<BuffIcon>();
         public BuffFeed Feed;
         public int Offset,IconOffset;
-        public bool Preview,Locked,CooldownPreview,CooldownLocked;
+        public bool Locked,CooldownLocked;
         public bool Enabled {get {return Rules.Any(r=>r.Enabled);}}
         public bool CooldownEnabled {get {return Cooldowns.Any(r=>r.Enabled);}}
         public bool Disposed {get;private set;}
@@ -262,7 +262,6 @@ namespace WSHelper
                 var live=Icons.Find(icon=>icon.Skill==skill);
                 if(live!=null) rule.Observe(live);
             }
-            if(!Enabled) Preview=false;
             Offset=Math.Max(0,Math.Min(Rules.Count-3,Rules.IndexOf(rule)));
             return rule;
         }

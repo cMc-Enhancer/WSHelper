@@ -98,7 +98,7 @@ namespace WSHelper
             Invalidate();
         }
 
-        public void ShowAlert(long now,Game game,ChatRule[] matches,Rectangle hud,bool preview)
+        public void ShowAlert(long now,Game game,ChatRule[] matches,Rectangle hud,bool preview=false)
         {
             if(game==null) {Dismiss();return;}
             if(client==null || !client.Same(game)) Dismiss();
@@ -175,7 +175,7 @@ namespace WSHelper
                 var notice=active[0];
                 long left=Remaining(notice);
                 string headline=IsPreview ? "预警预览   ·   "+(Locked?"已锁定":"拖动调整") :
-                    source==0 ? "聊天预警   ·   视频回放" : "聊天预警   ·   PID "+source;
+                    source==0 ? "异常状态预警   ·   视频回放" : "异常状态预警   ·   PID "+source;
                 SkillIcons.Draw(g,notice.Rule.DebuffId,new Rectangle(S(15),S(16),S(48),S(48)));
                 Theme.Text(g,headline,S(76),S(9),S(202),S(23),S(13),Theme.Amber,true);
                 Theme.Text(g,notice.Rule.Word,S(76),S(32),S(256),S(31),S(18),Theme.Ink,true);

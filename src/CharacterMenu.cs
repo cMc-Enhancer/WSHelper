@@ -19,7 +19,7 @@ namespace WSHelper
                 && Math.Abs((long)x)<1000000 && Math.Abs((long)y)<1000000)
                 hud.CustomPosition=new Point(x,y);
             hud.RestoreOffset(lines,8);
-            if(position<0 || position>=positions.Length ||
+            if(position<0 || position>Overlay.Free ||
                 (position==Overlay.Free && !hud.CustomPosition.HasValue)) position=0;
             if(lines.Length>4 && int.TryParse(lines[4],out percent) && percent>0) hud.ChangeSize(percent,false);
             locked=lines.Length>5 && lines[5]=="1";

@@ -1,5 +1,6 @@
 # Windows desktop OCR is provided by the local Windows language pack.
 $fx = Split-Path -Parent $compiler
+$options += '/r:System.Security.dll'
 $options += @("/r:$fx\System.Runtime.dll", "/r:$fx\System.Runtime.WindowsRuntime.dll",
               "/r:$fx\System.Runtime.InteropServices.WindowsRuntime.dll", "/r:$fx\System.Threading.Tasks.dll")
 foreach ($component in 'Foundation','Media','Graphics','Globalization','Storage') {

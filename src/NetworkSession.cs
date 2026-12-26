@@ -54,9 +54,9 @@ namespace WSHelper
         internal string Status {get{return note;}}
 
         [DllImport("kernel32.dll")]
-        private static extern bool GetNamedPipeClientProcessId(SafePipeHandle pipe,out int pid);
+        internal static extern bool GetNamedPipeClientProcessId(SafePipeHandle pipe,out int pid);
         [DllImport("kernel32.dll")]
-        private static extern bool GetNamedPipeServerProcessId(SafePipeHandle pipe,out int pid);
+        internal static extern bool GetNamedPipeServerProcessId(SafePipeHandle pipe,out int pid);
 
         internal void Start(Keys shortcut,Game game,long selectionTime)
         {
@@ -99,7 +99,7 @@ namespace WSHelper
             return Process.Start(start);
         }
 
-        private static byte[] Receive(PipeStream pipe,int length,int milliseconds)
+        internal static byte[] Receive(PipeStream pipe,int length,int milliseconds)
         {
             var buffer=new byte[length];
             int offset=0;

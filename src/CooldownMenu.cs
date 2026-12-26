@@ -19,8 +19,6 @@ namespace WSHelper
                 if(CooldownPlus(i).Contains(p)) return 140+i;
                 if(CooldownRow(i).Contains(p)) return 120+i;
             }
-            if(BuffPreview.Contains(p)) return 162;
-            if(BuffReset.Contains(p)) return 163;
             if(BuffLock.Contains(p)) return 164;
             return -1;
         }
@@ -52,23 +50,15 @@ namespace WSHelper
                 }
                 else AdjustRule(r,id<140?-1:1);
             }
-            else if(id==162)
-            {
-                if(!s.CooldownEnabled) {buffNote="请先勾选要监测的技能";Invalidate();return;}
-                s.CooldownPreview=!s.CooldownPreview;
-            }
-            else if(id==163){s.CooldownPanel.CustomPosition=null;s.CooldownPanel.ChangeSize(100,false);}
             else if(id==164) s.CooldownLocked=!s.CooldownLocked;
-            if(!s.CooldownEnabled) s.CooldownPreview=false;
             SaveStatus(s,true);
         }
 
         private void PaintCooldowns(Graphics g)
         {
-            Theme.Text(g,"冷却提示",68,13,188,35,22,Theme.Ink,true);
-            Theme.Text(g,"冷却小于设定秒数或已就绪时显示",69,46,325,20,13,Theme.Muted);
+            Theme.Text(g,"冷却提示",68,21,188,35,22,Theme.Ink,true);
             int count=buffSessions.Count(s=>s.CooldownEnabled);
-            Theme.Text(g,count+" 个已开启",296,17,110,30,13,count==0?Theme.Muted:Theme.Mint,true,true);
+            Theme.Text(g,count+" 个已开启",296,23,110,30,13,count==0?Theme.Muted:Theme.Mint,true,true);
             DrawGameList(g);
             var session=cooldownSelection;
             if(session==null) return;
@@ -92,12 +82,7 @@ namespace WSHelper
                 Theme.Text(g,r.Threshold+" 秒",291,area.Y+14,65,38,14,Theme.Ink,true,true);
             }
             Theme.Text(g,"就绪后持续显示，直到再次施放或手动停用。",22,y+275,384,28,13,Theme.Muted);
-            string tip=session.CooldownPreview ? (session.CooldownLocked?"先解除锁定，再移动或调整大小。":"拖动图标移动，拖动绿色斜线缩放。") :
-                "滚轮调秒数，按住 Shift 每次调 5 秒。各窗口独立保存。";
-            Theme.Text(g,buffNote??tip,22,y+303,386,34,12,Theme.Muted);
-            Button(g,BuffPreview,session.CooldownPreview?"完成调整":"预览与调整",162,session.CooldownPreview);
-            Button(g,BuffReset,"还原布局",163,false);
-            Button(g,BuffLock,session.CooldownLocked?"解除锁定":"锁定并穿透",164,session.CooldownLocked);
+            DrawStatusFooter(g,session.CooldownLocked);
         }
     }
 }
