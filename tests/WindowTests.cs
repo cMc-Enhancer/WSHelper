@@ -268,6 +268,7 @@ namespace WSHelper
                 Check(session.CooldownPanel.LeftGrip && session.Panel.LeftGrip,"resize pinned panels from free side");
                 // Simulate foreground selection without stealing focus from the user's desktop.
                 first.BringToFront();
+                var beforeStack=Native.GetForegroundWindow();
                 WindowLayer.TestForeground=first.Handle;
                 try
                 {
@@ -279,7 +280,7 @@ namespace WSHelper
                         foreach(var handle in panel.OwnedForms.OfType<ResizeGrip>().Where(r=>r.Visible))
                             Check(Z(handle.Handle)<Z(panel.Handle),"foreground grip stays above its panel");
                     }
-                    Check(Native.GetForegroundWindow()==old,"foreground stack preserves focus");
+                    Check(Native.GetForegroundWindow()==beforeStack,"foreground stack preserves focus");
                 }
                 finally { WindowLayer.TestForeground=IntPtr.Zero; }
                 cover.BringToFront();

@@ -12,12 +12,13 @@ namespace WSHelper
         public readonly Point Position;
         public readonly Point? Dot;
         public readonly int Score;
+        public readonly long EstimateAge;
         public bool Visible {get{return Signal==PlayerSignal.Name || Estimated;}}
         public bool Estimated {get{return Signal==PlayerSignal.Map || Signal==PlayerSignal.Brief;}}
 
-        public PlayerMark(PlayerSignal signal,Point position,Point? dot,int score)
+        public PlayerMark(PlayerSignal signal,Point position,Point? dot,int score,long estimateAge=-1)
         {
-            Signal=signal;Position=position;Dot=dot;Score=score;
+            Signal=signal;Position=position;Dot=dot;Score=score;EstimateAge=estimateAge;
         }
 
         // Position is the centre of the name. The feet are 14 px above it.
@@ -38,6 +39,13 @@ namespace WSHelper
         private long lastName=-1,lastFrame=-1,searchAt,unverifiedAt=-1;
         private Size size;
         private int previousStride;
+        private readonly bool forTomb;
+        private readonly int trackingMs;
+        public PlayerVision(int tombTolerance=-1)
+        {
+            forTomb=tombTolerance>=0;
+            trackingMs=forTomb?tombTolerance:5000;
+        }
 
         public void Reset()
         {
@@ -76,13 +84,13 @@ namespace WSHelper
             long elapsed=now-lastFrame;
             lastFrame=now;
             var dot=MapMotion.Dot(p,stride,w,h);
-            bool recent=lastName>=0 && now-lastName<=5000;
+            bool recent=lastName>=0 && now-lastName<=trackingMs;
             Point? exact=null;
             int score=0;
             if(recent)
             {
                 var area=new Rectangle(plate.X-50,plate.Y-56,101,113);
-                exact=name.Locate(p,w,h,area,43,out score);
+                exact=name.Locate(p,w,h,area,forTomb?TombVision.MinScore:43,out score);
             }
             if(!exact.HasValue && now>=searchAt)
             {
@@ -90,7 +98,7 @@ namespace WSHelper
                 searchAt=now+(recent && dot.HasValue?500:160);
             }
             bool canProject=recent && anchor.HasValue;
-            var shift=motion.Update(p,stride,w,h,canProject && !exact.HasValue);
+            var shift=motion.Update(p,stride,w,h,(canProject || (forTomb && recent)) && !exact.HasValue);
             if(exact.HasValue)
             {
                 level=lastName>=0 && now-lastName<160 && Math.Abs(lastConfirmed.Y-exact.Value.Y)<=2;
@@ -128,7 +136,7 @@ namespace WSHelper
                     plate=next;
                     projecting=true;
                     unverifiedAt=-1;
-                    return new PlayerMark(PlayerSignal.Map,plate,dot,score);
+                    return new PlayerMark(PlayerSignal.Map,plate,dot,score,now-lastName);
                 }
                 // A sudden discontinuity can be a map transition or a
                 // different yellow sprite. Do not freeze a marker on it.
@@ -136,8 +144,12 @@ namespace WSHelper
             }
             projecting=false;
             if(unverifiedAt<0) unverifiedAt=now;
-            if(recent && now-unverifiedAt<=90)
-                return new PlayerMark(PlayerSignal.Brief,plate,dot,score);
+            if(recent && (forTomb || now-unverifiedAt<=90))
+            {
+                // Without a minimap fix, assume the last position relative to the terrain.
+                if(forTomb && shift.HasValue) plate.Offset(shift.Value);
+                return new PlayerMark(PlayerSignal.Brief,plate,dot,score,now-lastName);
+            }
             if(lastName>=0) searchAt=0;
             lastName=-1;
             anchor=null;

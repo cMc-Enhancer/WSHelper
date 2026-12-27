@@ -96,6 +96,8 @@ internal static partial class Tests
             Check(m.Box(100).Contains(first.X,first.Y-45) && m.Box(100).Bottom==first.Y-9 &&
                 m.Box(150).Width==129,"frame around body above the name and adjustable size");
             var start=m.Position;
+            var tombTracker=new PlayerVision(TombVision.DefaultOcclusionMs);
+            Check(tombTracker.Read(bitmap,215).Signal==PlayerSignal.Name,"tomb anchors on a verified name");
             using(var g=Graphics.FromImage(bitmap))
             {
                 g.DrawImageUnscaled(bg,-56,-46);
@@ -103,11 +105,18 @@ internal static partial class Tests
                 Dot(g,68,90);
             }
             m=v.Read(bitmap,250);
+            var projected=tombTracker.Read(bitmap,250);
+            Check(projected.Signal==PlayerSignal.Map && projected.Position==m.Position && projected.EstimateAge==35,
+                "tomb uses camera and dot without refreshing name timestamp");
             Check(m.Signal==PlayerSignal.Map && m.Position==new Point(start.X+26,start.Y-12),
                 "occlusion combines dot movement and camera translation");
             using(var g=Graphics.FromImage(bitmap)) g.FillRectangle(Brushes.Black,0,60,151,111);
             Check(v.Read(bitmap,290).Signal==PlayerSignal.Brief,"bridge a single missing frame");
             Check(!v.Read(bitmap,400).Visible,"no stale frame after both signals disappear");
+            for(int t=315;t<=2215;t+=100) projected=tombTracker.Read(bitmap,t);
+            Check(projected.Signal==PlayerSignal.Brief && projected.EstimateAge==2000 &&
+                projected.Position==m.Position,"tomb holds last estimate for two seconds without a dot");
+            Check(!tombTracker.Read(bitmap,2216).Visible,"tomb position expires after two seconds");
             using(var g=Graphics.FromImage(bitmap))
             {
                 Tag(g,new Point(598,390),self,Color.Black,Color.White);

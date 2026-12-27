@@ -178,7 +178,21 @@ namespace WSHelper
             updateState = UpdateState.Failed;
             updateMessage = "更新失败，点击重试";
             Invalidate();
-            MessageBox.Show(this, "更新失败：\n" + DescribeUpdateError(error),
+            string message="更新失败：\n"+DescribeUpdateError(error);
+            if(error is System.Net.WebException && pendingUpdate!=null)
+            {
+                string tag="v"+pendingUpdate.Version;
+                if(MessageBox.Show(this,message+"\n\n是否用浏览器打开 "+tag+" 的 GitHub 发布页？"+
+                    "\n可手动下载 EXE，放在原程序目录内，保留 Config 文件夹。",
+                    "WSHelper · 下载失败",MessageBoxButtons.YesNo,MessageBoxIcon.Warning)==DialogResult.Yes)
+                {
+                    string url="https://github.com/cMc-Enhancer/WSHelper/releases/tag/"+tag;
+                    try { Process.Start(new ProcessStartInfo(url){UseShellExecute=true}); }
+                    catch(System.ComponentModel.Win32Exception) { MessageBox.Show(this,url,"WSHelper · 手动下载"); }
+                }
+                return;
+            }
+            MessageBox.Show(this, message,
                 "WSHelper · 检查更新", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
 
@@ -267,7 +281,8 @@ namespace WSHelper
                     color = Theme.Mint;
                     break;
                 case UpdateState.Downloading:
-                    status = "正在下载 " + updateProgress + "%";
+                    status = updateProgress==-1 ? "正在切换下载地址…" :
+                        updateProgress==-2 ? "正在重新连接…" : "正在下载 " + updateProgress + "%";
                     color = Theme.Mint;
                     break;
                 case UpdateState.Installing:

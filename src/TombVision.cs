@@ -10,6 +10,7 @@ namespace WSHelper
         internal int Columns,Remaining,Gap=int.MaxValue;
         internal bool Confirmed;
         internal long Sample;
+        internal long EstimateAge=-1;
         internal TombGate Gate;
         internal bool Evaluate(long age)
         {
@@ -21,12 +22,14 @@ namespace WSHelper
     // analysis and scheduling, against the capture clock.
     internal sealed class TombGate
     {
-        private readonly int lead,margin;
+        private readonly int lead,margin,tolerance;
         private bool fired;
-        internal TombGate(int milliseconds,int extra){lead=milliseconds;margin=extra;}
+        internal TombGate(int milliseconds,int extra,int toleranceMs=TombVision.DefaultOcclusionMs)
+        {lead=milliseconds;margin=extra;tolerance=toleranceMs;}
         internal bool Check(TombReading r,long age)
         {
             if(fired || !r.Confirmed || age<0 || age>100 || r.Remaining<age ||
+               (r.EstimateAge>=0 && (tolerance==0 || r.EstimateAge>tolerance-age)) ||
                r.Remaining-age>lead || r.Gap>margin) return false;
             fired=true;
             return true;
@@ -36,6 +39,8 @@ namespace WSHelper
     // Client pixels. The HUD and sprite sizes stay fixed when the viewport widens.
     internal sealed unsafe class TombVision
     {
+        internal const int DefaultOcclusionMs=2000,MaxOcclusionMs=5000,MinScore=47;
+        internal readonly int OcclusionMs;
         internal const int StoneRadius=35;
         private const int PlayerHalfWidth=20;
         private readonly int advance,margin;
@@ -85,9 +90,10 @@ namespace WSHelper
         private TombGate gate;
         private Size size;
 
-        internal TombVision(int leadMs,int extra)
+        internal TombVision(int leadMs,int extra,int toleranceMs=DefaultOcclusionMs)
         {
             advance=leadMs;margin=extra;
+            OcclusionMs=Math.Max(0,Math.Min(MaxOcclusionMs,toleranceMs));
         }
 
         // Luma samples of a 34 x 48 ground seal at 3 px intervals (frame 810).
@@ -212,7 +218,7 @@ namespace WSHelper
             if(start<0)
             {
                 if(markers.Count<2) return r;
-                start=now;impact=start+2033;gate=new TombGate(advance,margin);
+                start=now;impact=start+2033;gate=new TombGate(advance,margin,OcclusionMs);
             }
             if(pan.HasValue)
             {
@@ -244,7 +250,10 @@ namespace WSHelper
             }
             if(now-seen>500){Reset();return r;}
             r.Columns=columns.Count;r.Confirmed=evidence>=2;r.Remaining=(int)(impact-now);
-            if(tracked && mark.Signal==PlayerSignal.Name && mark.Score>=47 &&
+            if(mark.Estimated) r.EstimateAge=mark.EstimateAge;
+            bool located=mark.Signal==PlayerSignal.Name && mark.Score>=MinScore;
+            bool estimated=OcclusionMs>0 && mark.Estimated && r.EstimateAge>=0 && r.EstimateAge<=OcclusionMs;
+            if(tracked && (located || estimated) &&
                mark.Position.Y>=floor-150 && mark.Position.Y<=floor+90)
                 foreach(int x in columns)
                     r.Gap=Math.Min(r.Gap,Math.Abs(mark.Position.X-x)-StoneRadius-PlayerHalfWidth);

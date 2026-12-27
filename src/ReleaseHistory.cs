@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using System.Globalization;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -42,13 +43,13 @@ namespace WSHelper
                 var lines=new List<string>();
                 foreach(string line in (body as string ?? "").Split('\n'))
                 {
-                    string text=line.Trim().TrimStart('#','-','*',' ').Replace("**","").Replace("`","").Trim();
-                    if(text.Length==0 || text.StartsWith("Full Changelog")) continue;
+                    string text=line.Trim().TrimStart('#','-','*','>',' ').Replace("**","").Replace("`","").Trim();
+                    if(text.Length==0 || text.StartsWith("Full Changelog") || text=="WSHelper v"+version) continue;
                     lines.Add(text);
-                    if(lines.Count==5) break;
+                    if(lines.Count>=64) break;
                 }
                 string notes=lines.Count==0?"此版本未提供更新说明。":String.Join("\n",lines);
-                if(notes.Length>400) notes=notes.Substring(0,399)+"…";
+                if(notes.Length>4096) notes=notes.Substring(0,char.IsHighSurrogate(notes[4094])?4094:4095)+"…";
                 entries.Add(new ReleaseEntry(version,date,notes));
             }
             entries.Sort((a,b)=>UpdateService.CompareVersions(b.Version,a.Version));
@@ -117,15 +118,50 @@ namespace WSHelper
             });
         }
         int[] historyHeights;
+        // Return the same line heights when measuring and painting. GDI+ does
+        // not reliably fall back to the emoji font for supplementary characters.
+        static int LayoutNotes(Graphics g,string notes,int top,bool paint)
+        {
+            int y=top;
+            using(var body=new Font("Microsoft YaHei UI",14,GraphicsUnit.Pixel))
+            using(var heading=new Font("Microsoft YaHei UI",14,FontStyle.Bold,GraphicsUnit.Pixel))
+            using(var emoji=new Font("Segoe UI Emoji",17,GraphicsUnit.Pixel))
+            using(var ink=new SolidBrush(Theme.Ink))
+            using(var amber=new SolidBrush(Theme.Amber))
+            using(var mint=new SolidBrush(Theme.Mint))
+            foreach(string line in notes.Split('\n'))
+            {
+                if(line.Length==0) continue;
+                bool symbol=CharUnicodeInfo.GetUnicodeCategory(line,0)==UnicodeCategory.OtherSymbol;
+                string icon=symbol?StringInfo.GetNextTextElement(line):"";
+                string text=line.Substring(icon.Length).TrimStart('\uFE0F',' ');
+                bool warning=icon.StartsWith("⚠",StringComparison.Ordinal);
+                int inset=symbol?26:0;
+                if(symbol && y>top) y+=7;
+                var font=symbol && !warning?heading:body;
+                int height=Math.Max(23,(int)Math.Ceiling(g.MeasureString(text,font,350-inset).Height));
+                if(paint)
+                {
+                    if(symbol)
+                        TextRenderer.DrawText(g,icon.TrimEnd('\uFE0F'),emoji,new Rectangle(37,y-2,24,25),
+                            warning || icon=="✨"?Theme.Amber:Theme.Mint,
+                            TextFormatFlags.NoPadding|TextFormatFlags.SingleLine|TextFormatFlags.HorizontalCenter|
+                            TextFormatFlags.VerticalCenter|TextFormatFlags.PreserveGraphicsClipping);
+                    g.DrawString(text,font,warning?amber:symbol?mint:ink,new RectangleF(37+inset,y,350-inset,height+1));
+                }
+                y+=height+2;
+            }
+            return y-top;
+        }
+
         void MeasureHistory()
         {
             historyExtent=0;
             historyHeights=new int[releases.Count];
             using(var g=CreateGraphics())
-            using(var font=new Font("Microsoft YaHei UI",14,GraphicsUnit.Pixel))
                 for(int i=0;i<releases.Count;i++)
                 {
-                    historyHeights[i]=Math.Max(84,63+(int)Math.Ceiling(g.MeasureString(releases[i].Notes,font,350).Height));
+                    historyHeights[i]=Math.Max(84,59+LayoutNotes(g,releases[i].Notes,0,false));
                     historyExtent+=historyHeights[i]+10;
                 }
         }
@@ -151,8 +187,6 @@ namespace WSHelper
             int view=HistoryHeight-121;
             g.SetClip(new Rectangle(20,72,390,view));
             int y=73-historyScroll;
-            using(var font=new Font("Microsoft YaHei UI",14,GraphicsUnit.Pixel))
-            using(var brush=new SolidBrush(Theme.Ink))
             for(int i=0;i<releases.Count && y<72+view;i++)
             {
                 int h=historyHeights[i];
@@ -163,7 +197,7 @@ namespace WSHelper
                     Theme.Text(g,"v"+release.Version,38,y+10,150,26,17,Theme.Mint,true,false,"Segoe UI");
                     if(release.Version==Release.Number) Theme.Text(g,"当前版本",145,y+10,95,26,13,Theme.Muted);
                     Theme.Text(g,release.Date,296,y+10,106,26,13,Theme.Muted,false,true,"Segoe UI");
-                    g.DrawString(release.Notes,font,brush,new RectangleF(37,y+45,350,h-53));
+                    LayoutNotes(g,release.Notes,y+45,true);
                 }
                 y+=h+10;
             }

@@ -37,6 +37,24 @@ internal static partial class Tests
         Check(!r.Evaluate(37) && r.Evaluate(38) && !r.Evaluate(39),"include capture latency once");
         r.Gate=new TombGate(100,0);
         Check(!r.Evaluate(101),"stale frame");
+        var custom=new TombReading{Confirmed=true,Gap=0,Remaining=80,EstimateAge=0,Gate=new TombGate(100,0,0)};
+        Check(!custom.Evaluate(0),"zero tolerance disables estimates");
+        custom.EstimateAge=-1;
+        Check(custom.Evaluate(20),"zero tolerance still accepts a verified name");
+        custom.EstimateAge=2980;custom.Gate=new TombGate(100,0,3000);
+        Check(!custom.Evaluate(21) && custom.Evaluate(20),"custom three-second tolerance");
+        foreach(var signal in new[]{PlayerSignal.Brief,PlayerSignal.Map})
+        {
+            var detector=new TombVision(100,0);
+            for(int i=0;i<1940;i+=20)
+                detector.Step(i,new PlayerMark(PlayerSignal.Name,new Point(500,547),null,80),row,480,i>=300?2:0,Point.Empty);
+            var away=new PlayerMark(signal,new Point(640,547),null,0,1700);
+            Check(!detector.Step(1940,away,row,480,2,Point.Empty).Evaluate(0),"estimated position outside impact");
+            var near=new PlayerMark(signal,new Point(500,547),null,0,1980);
+            var estimate=detector.Step(1950,near,row,480,2,Point.Empty);
+            Check(!estimate.Evaluate(21) && estimate.Evaluate(20) && !estimate.Evaluate(20),
+                "two second tomb tolerance includes capture latency and triggers once");
+        }
         foreach(int mode in new[]{0,1,2,3,4})
         {
             var vision=new TombVision(100,0);

@@ -97,6 +97,14 @@ internal sealed partial class Dashboard {
             d.Hit(HistoryButton);
             Check(d.page==Page.History && d.releases[0].Notes=="初版","release history opens offline");
             Render(d,"history");
+            ReleaseEntry.Append(d.releases,@"[{""tag_name"":""v1.3.0"",""draft"":false,""prerelease"":false,""published_at"":""2026-12-26"",""body"":""# WSHelper v1.3.0\n\n### ✨ 新增功能\n- 新增快捷登录，支持本地加密保存账号、多账号管理及一键登录。\n- 新增更新日志，支持查看历史版本更新内容。\n\n### 🎨 界面优化\n- 重新设计首页布局，更加紧凑简洁。\n- 「伤害倒计时」更名为「吃经验计时器」。\n- 「聊天预警」更名为「异常状态预警」。\n- 精简浮层设置，保留预览、拖动缩放及锁定功能。\n\n### 🔧 优化与修复\n- 优化浮层显示逻辑，改善窗口切换时的遮挡和闪烁问题。\n- 调整异常状态预警项目及使用提示。\n\n> ⚠️ 自动登录涉及自动操作游戏，有封号风险，请酌情使用。""}]");
+            d.MeasureHistory();d.FitPage();
+            var notes=d.releases[0].Notes;
+            Check(notes.StartsWith("✨") && notes.Contains("🎨") && notes.Contains("🔧") &&
+                notes.Contains("⚠️") && notes.EndsWith("酌情使用。") && d.HistoryLimit>0,"history retains emoji and final warning");
+            Render(d,"history-emoji");
+            d.ScrollHistory(d.HistoryLimit);
+            Render(d,"history-bottom");
             d.Hit(Back);
             Render(d,"home");
             Check(d.HitTest(new Point(UpdateButton.X+UpdateButton.Width/2,UpdateButton.Y+UpdateButton.Height/2))==43,
@@ -203,18 +211,23 @@ internal sealed partial class Dashboard {
             TestNetwork(d);
             ProfileStore.Write(ProfileStore.Settings,"Tomb",new[]{"130","-3","49"});
             d.InitTomb();
-            Check(d.tombValues.SequenceEqual(new[]{130,-3}),"legacy half width ignored");
+            Check(d.tombValues.SequenceEqual(new[]{130,-3,2000}),"legacy half width ignored");
             d.Hit(TombTile);
-            d.Hit(d.TombButton(5));
+            d.Hit(d.TombButton(7));
             Check(!d.TombOn && d.tombGame==null,"no auto target");
             d.Hit(d.Row(1));
             Render(d,"tomb");
-            d.Hit(d.TombButton(2));
-            Check(d.tombValues[1]==-4 && ProfileStore.Read(ProfileStore.Settings,"Tomb").SequenceEqual(new[]{"130","-4"}),"negative threshold saved");
             d.Hit(d.TombButton(4));
-            Check(d.simulate && !d.tombNetwork.Active && !d.tombNetwork.Busy,"simulation requires no worker");
-            d.Hit(d.TombButton(4));
+            d.tombValues[2]=0;d.InitTomb();
+            Check(d.tombValues[2]==1900,"occlusion saved in milliseconds");
             d.Hit(d.TombButton(5));
+            Check(d.tombValues[2]==2000,"occlusion increment");
+            d.Hit(d.TombButton(2));
+            Check(d.tombValues[1]==-4 && ProfileStore.Read(ProfileStore.Settings,"Tomb").SequenceEqual(new[]{"130","-4","ms:2000"}),"negative threshold saved");
+            d.Hit(d.TombButton(6));
+            Check(d.simulate && !d.tombNetwork.Active && !d.tombNetwork.Busy,"simulation requires no worker");
+            d.Hit(d.TombButton(6));
+            d.Hit(d.TombButton(7));
             WaitNetwork(d,()=>d.tombNetwork.Active,"auto worker armed");
             d.Hit(d.Row(0));
             Check(d.tombGame.Same(d.games[1]) && !d.network.Active,"auto target locked");
@@ -222,7 +235,7 @@ internal sealed partial class Dashboard {
             WaitNetwork(d,()=>d.tombNetwork.Status.Contains("没有可断开"),"simulated no connection");
             d.tombNetwork.TriggerTomb();
             WaitNetwork(d,()=>d.tombNetwork.Status.Contains("4 条连接"),"same process reconnected");
-            d.Hit(d.TombButton(5));
+            d.Hit(d.TombButton(7));
             WaitNetwork(d,()=>!d.TombOn,"auto worker stopped");
             d.Hit(Back);
             d.Hit(PlayerTile);

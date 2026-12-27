@@ -22,7 +22,7 @@ namespace WSHelper
         private static readonly Rectangle TombTile=FeatureTile(6);
         private static readonly Rectangle LoginTile=FeatureTile(7);
         private int PageControls {get {return StatusPage ? 368 : page==Page.Chat ? ChatHeight-OptionsY :
-            page==Page.Login ? LoginHeight : page==Page.Tomb ? 267 : page==Page.Player ? 224 : 175;}}
+            page==Page.Login ? LoginHeight : page==Page.Tomb ? 336 : page==Page.Player ? 224 : 175;}}
         private bool StatusPage {get {return page==Page.Buffs || page==Page.Cooldowns;}}
         private static readonly Rectangle Back = new Rectangle(22, 22, 34, 34);
         private bool previewing;

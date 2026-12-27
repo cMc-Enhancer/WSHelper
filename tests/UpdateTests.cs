@@ -94,6 +94,14 @@ internal static partial class Tests
         string json = "{\"version\":\"v1.2.0\",\"file\":\"WSHelper-v1.2.0.exe\",\"sha256\":\"" + sha +
             "\",\"size\":" + payload.Length + ",\"notes\":\"\\u4fee\\u590d\\r\\n第二行\",\"extra\":[1,true,null]}";
         UpdateManifest manifest = UpdateService.ParseManifest(json);
+        string releaseJson=@"{""tag_name"":""v1.2.0"",""draft"":false,""prerelease"":false,
+            ""assets"":[{""name"":""WSHelper-v1.2.0.exe"",""id"":42,""size"":150000}]}";
+        Check(UpdateService.AssetUrl(manifest).EndsWith("/download/v1.2.0/WSHelper-v1.2.0.exe") &&
+              UpdateService.AssetApiUrl(releaseJson,manifest)=="https://api.github.com/repos/cMc-Enhancer/WSHelper/releases/assets/42",
+              "download pinned release and trusted GitHub asset");
+        Check(Throws<InvalidDataException>(delegate { UpdateService.AssetApiUrl(releaseJson.Replace("150000","150001"),manifest); }) &&
+              Throws<InvalidDataException>(delegate { UpdateService.AssetApiUrl(releaseJson.Replace("1.2.0","1.2.1"),manifest); }),
+              "alternate download rejects incorrect release or asset size");
         Check(manifest.Version == "1.2.0" && manifest.File == "WSHelper-v1.2.0.exe" && manifest.Sha256 == sha &&
               manifest.Size == payload.Length && manifest.Notes == "修复\r\n第二行", "update manifest parse");
         Check(UpdateService.ParseManifest("\uFEFF" + json).Version == "1.2.0", "update manifest accepts BOM");
@@ -129,6 +137,15 @@ internal static partial class Tests
                 return 0;
             });
             Check(last == 100 && updates > 1 && Sha256(File.ReadAllBytes(file)) == sha, "update download verified");
+            WithServer(payload,delegate(string root)
+            {
+                UpdateService.BaseUrl="http://127.0.0.1:1/";
+                int retries=0;
+                UpdateService.DownloadWithRetry(manifest,file,delegate(int p){if(p<0) retries++;},null,
+                    delegate {return root+"alternate";});
+                Check(retries==1 && Sha256(File.ReadAllBytes(file))==sha,"failed connection switches to verified alternate");
+                return 0;
+            });
 
             byte[] altered = (byte[])payload.Clone();
             altered[0] ^= 0xff;
@@ -144,7 +161,8 @@ internal static partial class Tests
             WithServer(payload, delegate(string root)
             {
                 UpdateService.BaseUrl = root + "download/";
-                try { UpdateService.Download(manifest, file, null, delegate { return true; }); }
+                bool started=false;
+                try { UpdateService.Download(manifest, file, delegate(int p){started=true;}, delegate { return started; }); }
                 catch (OperationCanceledException) { cancelled = true; }
                 return 0;
             });

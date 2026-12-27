@@ -10,7 +10,7 @@ namespace WSHelper
     internal sealed class PlayerFeed : IDisposable
     {
         private readonly Game target;
-        private readonly PlayerVision vision=new PlayerVision();
+        private readonly PlayerVision vision;
         private BackgroundChat capture;
         private Task<PlayerMark> pending;
         private Size sampled,markSize;
@@ -23,10 +23,14 @@ namespace WSHelper
         private readonly TombVision tomb;
         private TombReading scanned;
         internal TombReading Reading {get;private set;}
-        public PlayerFeed(Game game,TombVision detector=null){target=game.ForChat();tomb=detector;}
+        public PlayerFeed(Game game,TombVision detector=null)
+        {
+            target=game.ForChat();tomb=detector;
+            vision=new PlayerVision(detector==null?-1:detector.OcclusionMs);
+        }
         private PlayerMark Analyze(Bitmap image,long now)
         {
-            var mark=vision.Read(image,now);
+            var mark=vision.Read(image,tomb==null?now:capture.FrameMilliseconds);
             if(tomb!=null) scanned=tomb.Read(image,mark,capture.FrameMilliseconds);
             return mark;
         }

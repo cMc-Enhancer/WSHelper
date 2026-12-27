@@ -146,16 +146,79 @@ namespace WSHelper
             return request;
         }
 
+        private const string ReleasesApi="https://api.github.com/repos/cMc-Enhancer/WSHelper/releases/";
+        private const string TaggedBase="https://github.com/cMc-Enhancer/WSHelper/releases/download/";
+
         internal static string AssetUrl(UpdateManifest manifest)
         {
-            return BaseUrl + Uri.EscapeDataString(manifest.File);
+            string root=BaseUrl==DefaultBaseUrl ? TaggedBase+"v"+NormalizeVersion(manifest.Version)+"/" : BaseUrl;
+            return root+Uri.EscapeDataString(manifest.File);
+        }
+
+        internal static string AssetApiUrl(string json,UpdateManifest manifest)
+        {
+            var release=Json.ParseObject(json);
+            object assets,draft,preview;
+            if(NormalizeVersion(RequiredString(release,"tag_name"))!=manifest.Version ||
+               !release.TryGetValue("draft",out draft) || !false.Equals(draft) ||
+               !release.TryGetValue("prerelease",out preview) || !false.Equals(preview) ||
+               !release.TryGetValue("assets",out assets) || !(assets is List<object>))
+                throw new InvalidDataException("未找到对应正式版本");
+            foreach(var item in (List<object>)assets)
+            {
+                var asset=item as Dictionary<string,object>;
+                if(asset==null || RequiredString(asset,"name")!=manifest.File) continue;
+                if(RequiredSize(asset,"size")!=manifest.Size)
+                    throw new InvalidDataException("发布附件大小与清单不符");
+                return ReleasesApi+"assets/"+RequiredSize(asset,"id").ToString(CultureInfo.InvariantCulture);
+            }
+            throw new InvalidDataException("未找到对应版本的安装文件");
+        }
+
+        internal static string FindAsset(UpdateManifest manifest)
+        {
+            var request=CreateRequest(ReleasesApi+"tags/v"+NormalizeVersion(manifest.Version));
+            request.Accept="application/vnd.github+json";
+            using(var response=request.GetResponse())
+            using(var reader=new StreamReader(response.GetResponseStream(),Encoding.UTF8))
+                return AssetApiUrl(reader.ReadToEnd(),manifest);
         }
 
         internal static void Download(UpdateManifest manifest, string path, Action<int> progress, Func<bool> cancelled)
         {
-            HttpWebRequest request = CreateRequest(AssetUrl(manifest));
-            request.Timeout = 15000;
-            request.ReadWriteTimeout = 30000;
+            DownloadWithRetry(manifest,path,progress,cancelled,FindAsset);
+        }
+
+        internal static void DownloadWithRetry(UpdateManifest manifest,string path,Action<int> progress,
+            Func<bool> cancelled,Func<UpdateManifest,string> alternative)
+        {
+            for(int attempt=0;;attempt++)
+            {
+                if(cancelled!=null && cancelled()) throw new OperationCanceledException();
+                try
+                {
+                    string url=attempt==0?AssetUrl(manifest):attempt==1?alternative(manifest):
+                        BaseUrl+Uri.EscapeDataString(manifest.File);
+                    if(cancelled!=null && cancelled()) throw new OperationCanceledException();
+                    DownloadOnce(url,manifest,path,progress,cancelled);
+                    return;
+                }
+                catch(WebException ex)
+                {
+                    if(ex.Response!=null) ex.Response.Close();
+                    if(attempt>=2 || ex.Status==WebExceptionStatus.TrustFailure ||
+                        ex.Status==WebExceptionStatus.SecureChannelFailure) throw;
+                    if(progress!=null) progress(-attempt-1);
+                }
+            }
+        }
+
+        private static void DownloadOnce(string url,UpdateManifest manifest,string path,Action<int> progress,Func<bool> cancelled)
+        {
+            HttpWebRequest request=CreateRequest(url);
+            request.Accept="application/octet-stream";
+            request.Timeout=30000;
+            request.ReadWriteTimeout=60000;
             try
             {
                 using (var response = (HttpWebResponse)request.GetResponse())
@@ -167,9 +230,13 @@ namespace WSHelper
                     long total = 0;
                     int lastProgress = -1;
                     int read;
-                    while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
+                    while (true)
                     {
                         if (cancelled != null && cancelled()) throw new OperationCanceledException();
+                        try { read=stream.Read(buffer,0,buffer.Length); }
+                        catch(IOException ex) { throw new WebException("下载连接中断",ex,WebExceptionStatus.ReceiveFailure,null); }
+                        if(read==0) break;
+                        if(read>manifest.Size-total) throw new InvalidDataException("更新文件超出清单大小");
                         file.Write(buffer, 0, read);
                         hash.TransformBlock(buffer, 0, read, null, 0);
                         total += read;
